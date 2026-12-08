@@ -107,6 +107,11 @@ Promise.all([data(), data("config.json")])
         y.toFixed(4) + "° N · " + (-x).toFixed(4) + "° W";
       $("message").textContent = "Loading both dates…";
       $("reading").replaceChildren();
+      let [from, to] = [a.value, b.value].sort();
+      $("trend").href =
+        "https://coolcode.ca/datadrawer/?" +
+        new URLSearchParams({ drawer: "radar", id: "weak", from, to }) +
+        "#explore";
       let pair = [a, b].map((sel) => rows.find((r) => r.day === sel.value));
       $("sources").replaceChildren(
         el("h2", "Selected source scenes"),

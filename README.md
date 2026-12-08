@@ -33,3 +33,5 @@ python3 -m http.server 8000 --directory dist
 Preview at http://localhost:8000/. The build uses the checked-in edition offline. Push tested changes to main using the CoolCode noreply identity. GitHub Pages uses Actions. Pull requests test without publishing. Run the Pages workflow manually to republish. A failed check leaves the previous deployment available.
 
 This is a reviewed reference edition. Update the sources and review dates in a commit when coverage changes. There is no scheduled scraper.
+
+The Data Drawer link carries both selected acquisition dates in chronological order.
