@@ -1,16 +1,27 @@
 {
-  "id": "coolcode-tool-template",
-  "title": "CoolCode Tool Starter",
-  "description": "A browser-only example that trims lines and removes exact duplicates.",
-  "category": "security",
-  "tags": ["text", "lines", "duplicates"],
-  "icon": "scan-search",
-  "url": "/coolcode-tool-template/",
-  "source": "https://github.com/jsdyer/coolcode-tool-template",
+  "id": "radarscenes",
+  "title": "Radar Scenes",
+  "description": "Slide between two Sentinel-1 radar passes over the Red River south of Winnipeg. Follow the changing river corridor from April into July 2022.",
+  "category": "explorers",
+  "tags": [
+    "Manitoba",
+    "Red",
+    "River",
+    "flood",
+    "satellite",
+    "SAR",
+    "imagery",
+    "Earth",
+    "observation",
+    "Copernicus"
+  ],
+  "icon": "satellite",
+  "url": "/radarscenes/",
+  "source": "https://github.com/jsdyer/radarscenes",
   "hosting": "project",
   "access": "browser",
   "data_info": {
-    "mode": "local",
-    "detail": "The browser reads the text you paste and compares its lines."
+    "mode": "snapshot",
+    "detail": "Eight terrain-corrected Sentinel-1 acquisitions share an extent, orbit and brightness scale."
   }
 }

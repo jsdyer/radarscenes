@@ -1,0 +1,58 @@
+[
+  {
+    "day": "2022-04-03",
+    "id": "S1A_IW_GRDH_1SDV_20220403T124221_20220403T124246_042609_05154C_rtc",
+    "url": "https://planetarycomputer.microsoft.com/api/data/v1/item/bbox/-97.56,49.32,-96.8,49.82/1080x1100.tif?collection=sentinel-1-rtc&item=S1A_IW_GRDH_1SDV_20220403T124221_20220403T124246_042609_05154C_rtc&assets=vv",
+    "dark": 1.03,
+    "valid": 1188000
+  },
+  {
+    "day": "2022-04-15",
+    "id": "S1A_IW_GRDH_1SDV_20220415T124221_20220415T124246_042784_051B32_rtc",
+    "url": "https://planetarycomputer.microsoft.com/api/data/v1/item/bbox/-97.56,49.32,-96.8,49.82/1080x1100.tif?collection=sentinel-1-rtc&item=S1A_IW_GRDH_1SDV_20220415T124221_20220415T124246_042784_051B32_rtc&assets=vv",
+    "dark": 2.63,
+    "valid": 1188000
+  },
+  {
+    "day": "2022-04-27",
+    "id": "S1A_IW_GRDH_1SDV_20220427T124222_20220427T124247_042959_0520F0_rtc",
+    "url": "https://planetarycomputer.microsoft.com/api/data/v1/item/bbox/-97.56,49.32,-96.8,49.82/1080x1100.tif?collection=sentinel-1-rtc&item=S1A_IW_GRDH_1SDV_20220427T124222_20220427T124247_042959_0520F0_rtc&assets=vv",
+    "dark": 9.04,
+    "valid": 1188000
+  },
+  {
+    "day": "2022-05-09",
+    "id": "S1A_IW_GRDH_1SDV_20220509T124223_20220509T124248_043134_0526C6_rtc",
+    "url": "https://planetarycomputer.microsoft.com/api/data/v1/item/bbox/-97.56,49.32,-96.8,49.82/1080x1100.tif?collection=sentinel-1-rtc&item=S1A_IW_GRDH_1SDV_20220509T124223_20220509T124248_043134_0526C6_rtc&assets=vv",
+    "dark": 5.28,
+    "valid": 1188000
+  },
+  {
+    "day": "2022-05-21",
+    "id": "S1A_IW_GRDH_1SDV_20220521T124224_20220521T124249_043309_052C02_rtc",
+    "url": "https://planetarycomputer.microsoft.com/api/data/v1/item/bbox/-97.56,49.32,-96.8,49.82/1080x1100.tif?collection=sentinel-1-rtc&item=S1A_IW_GRDH_1SDV_20220521T124224_20220521T124249_043309_052C02_rtc&assets=vv",
+    "dark": 6.22,
+    "valid": 1188000
+  },
+  {
+    "day": "2022-06-02",
+    "id": "S1A_IW_GRDH_1SDV_20220602T124225_20220602T124250_043484_053128_rtc",
+    "url": "https://planetarycomputer.microsoft.com/api/data/v1/item/bbox/-97.56,49.32,-96.8,49.82/1080x1100.tif?collection=sentinel-1-rtc&item=S1A_IW_GRDH_1SDV_20220602T124225_20220602T124250_043484_053128_rtc&assets=vv",
+    "dark": 2.03,
+    "valid": 1188000
+  },
+  {
+    "day": "2022-06-14",
+    "id": "S1A_IW_GRDH_1SDV_20220614T124225_20220614T124250_043659_053661_rtc",
+    "url": "https://planetarycomputer.microsoft.com/api/data/v1/item/bbox/-97.56,49.32,-96.8,49.82/1080x1100.tif?collection=sentinel-1-rtc&item=S1A_IW_GRDH_1SDV_20220614T124225_20220614T124250_043659_053661_rtc&assets=vv",
+    "dark": 0.29,
+    "valid": 1188000
+  },
+  {
+    "day": "2022-07-08",
+    "id": "S1A_IW_GRDH_1SDV_20220708T124227_20220708T124252_044009_0540D2_rtc",
+    "url": "https://planetarycomputer.microsoft.com/api/data/v1/item/bbox/-97.56,49.32,-96.8,49.82/1080x1100.tif?collection=sentinel-1-rtc&item=S1A_IW_GRDH_1SDV_20220708T124227_20220708T124252_044009_0540D2_rtc&assets=vv",
+    "dark": 0.39,
+    "valid": 1188000
+  }
+]
