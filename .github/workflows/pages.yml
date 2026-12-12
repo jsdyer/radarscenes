@@ -111,7 +111,8 @@ jobs:
         with:
           path: dist
   deploy:
-    if: github.event_name != 'pull_request' && github.ref == 'refs/heads/main' && needs.build.outputs.publish == 'true'
+    # A normal push skips the optional terrain job. Explicitly require a successful build.
+    if: ${{ !cancelled() && needs.build.result == 'success' && github.event_name != 'pull_request' && github.ref == 'refs/heads/main' && needs.build.outputs.publish == 'true' }}
     needs: build
     runs-on: ubuntu-latest
     timeout-minutes: 10
