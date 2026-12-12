@@ -42,6 +42,8 @@ def request(url, headers=None, data=None, earth=None):
                 raise Unavailable('unexpected download location')
             if host == LP or host == URS:
                 h['Authorization'] = 'Bearer ' + earth
+            elif host.endswith(('.earthdata.nasa.gov', '.earthdatacloud.nasa.gov', '.cloudfront.net')):
+                pass  # Signed file delivery. Do not forward the token.
             elif not host.endswith('.amazonaws.com') or not ('.s3' in host or host.startswith('s3.')):
                 raise Unavailable('unexpected download host')
         try:
