@@ -680,11 +680,6 @@ h1 {
     font-size: 1rem;
   }
 }
-@media (max-width: 374px) {
-  #area-fields label:nth-last-child(-n+2) {
-    grid-column: 1/-1;
-  }
-}
 
 #timeline {
   margin-top: 1rem;
@@ -722,14 +717,16 @@ h1 {
   #explore .compare-modes label { font-size: .95rem; }
   #explore h2 { font-size: 1.25rem; }
   #area-label { font-size: 1rem; }
-  #lookup .fields { grid-template-columns: repeat(6,minmax(0,1fr)); }
-  #area-fields label:nth-child(n) { grid-column: span 2; font-size: .9rem; }
-  #area-fields label:nth-last-child(-n+2) { grid-column: span 3; }
+  #lookup .fields { grid-template-columns: repeat(12,minmax(0,1fr)); gap: .4rem; }
+  #area-fields label:nth-child(n) { grid-column: span 4; font-size: .9rem; }
+  #area-fields label:nth-child(2) { grid-column: span 5; }
+  #area-fields label:nth-child(3) { grid-column: span 3; }
+  #area-fields label:nth-last-child(-n+2) { grid-column: span 6; }
   #area-fields input[type=number] { padding-inline:.22rem; }
   .dates button[type=button] { padding-inline: .35rem; }
 }
 
-@media (max-width:360px) {
+@media (max-width:374px) {
   #lookup .fields { grid-template-columns: repeat(2,minmax(0,1fr)); }
   #area-fields label:nth-child(n) { grid-column: auto; }
   #area-fields label:nth-child(3),#area-fields label:nth-last-child(-n+2) { grid-column: 1/-1; }
