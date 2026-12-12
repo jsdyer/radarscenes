@@ -1,0 +1,71 @@
+{
+  "retrieved": "2026-12-12",
+  "studies": [
+    {
+      "id": "red-river",
+      "name": "Red River, Manitoba",
+      "bounds": [
+        -97.54,
+        49.32,
+        -97.02,
+        49.78
+      ],
+      "places": {
+        "Morris": [
+          -97.37,
+          49.35
+        ],
+        "Ste. Agathe": [
+          -97.19,
+          49.56
+        ],
+        "St. Adolphe": [
+          -97.11,
+          49.67
+        ]
+      },
+      "dates": [
+        "2022-04-03T12:42:21Z",
+        "2022-05-09T12:42:23Z"
+      ],
+      "track": 12,
+      "prompt": "Where does the river corridor widen between April and May? Check both banks near Morris and Ste. Agathe.",
+      "width": 411,
+      "height": 560,
+      "granule": "NASADEM_HGT_n49w098"
+    },
+    {
+      "id": "fraser",
+      "name": "Lower Fraser, British Columbia",
+      "bounds": [
+        -122.9,
+        49.02,
+        -122.3,
+        49.39
+      ],
+      "places": {
+        "Fort Langley": [
+          -122.58,
+          49.17
+        ],
+        "Willoughby": [
+          -122.655,
+          49.143
+        ],
+        "Pitt Meadows": [
+          -122.68,
+          49.22
+        ]
+      },
+      "dates": [
+        "2021-11-04T14:20:31Z",
+        "2021-11-16T14:20:31Z"
+      ],
+      "track": 13,
+      "prompt": "Trace the Fraser from Fort Langley towards Pitt Meadows. How do the lowlands compare with higher terrain to the north?",
+      "width": 560,
+      "height": 529,
+      "granule": "NASADEM_HGT_n49w123"
+    }
+  ]
+}
