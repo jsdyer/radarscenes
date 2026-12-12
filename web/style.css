@@ -436,3 +436,93 @@ h1 {
     padding: 0.4rem;
   }
 }
+.views {
+  justify-content: start;
+  gap: .25rem;
+  border-bottom: 1px solid var(--line);
+}
+.views a {
+  font-weight: 650;
+  text-decoration: none;
+  padding: .75rem .85rem;
+  border-radius: .35rem .35rem 0 0;
+}
+.views a[aria-current],.views a:hover {
+  color: var(--ink);
+  background: var(--accent);
+}
+#geocode {
+  align-items: end;
+}
+#geocode input {
+  margin-bottom:0;
+}
+#lookup .fields {
+  grid-template-columns: repeat(auto-fit,minmax(min(100%,11rem),1fr));
+  margin: 1rem 0;
+}
+#matches,#maps,#pair,#profile {
+  margin: 1rem 0;
+}
+#maps h3 {
+  display:flex;
+  justify-content:space-between;
+  flex-wrap:wrap;
+}
+#maps strong,.nasa {
+  color: var(--accent);
+}
+.cop {
+  color:#ffaf88;
+}
+.preview img,.raster canvas,#profile {
+  display:block;
+  width:100%;
+  height:auto;
+  background: var(--ink);
+}
+.preview img,.raster,.raster .scale {
+  margin:.4rem 0;
+}
+.preview span {
+  display:block;
+}
+.raster {
+  position:relative;
+}
+.raster canvas,#profile {
+  cursor: crosshair;
+}
+.marker {
+  position:absolute;
+  pointer-events:none;
+  transform:translate(-50%,-50%);
+  width:17px;
+  height:17px;
+  border-radius:50%;
+  border:3px solid #ffda35;
+  box-shadow:0 0 0 1px black,inset 0 0 0 1px black;
+}
+#maps .scale {
+  height:.55rem;
+}
+.heights {
+  background:linear-gradient(90deg,#123c6b,#498ca6,#eedb5e);
+}
+@media (max-width:520px) {
+  .views {
+    gap:0;
+    font-size: .83rem;
+  }
+  .views a {
+    padding:.75rem .35rem;
+    text-align:center;
+    flex-grow:1;
+  }
+  #maps {
+    gap:1.25rem;
+  }
+  #profile {
+    height:130px;
+  }
+}

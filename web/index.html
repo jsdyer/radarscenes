@@ -5,10 +5,11 @@
     <meta name="viewport" content="width=device-width,initial-scale=1" />
     <meta name="description" content="{{DESCRIPTION}}" />
     <meta name="referrer" content="no-referrer" />
-    <title>Compare Red River flood satellite images from 2022 · CoolCode</title>
+    <title>Radar Scenes · Sentinel-1 and elevation · CoolCode</title>
     <link rel="icon" href="./mark.svg" type="image/svg+xml" />
     <link rel="stylesheet" href="./style.css" />
     <script type="module" src="./app.mjs"></script>
+    <script type="module" src="./views.mjs"></script>
     {{VISIT_COUNTER}}
   </head>
   <body data-tool-id="{{TOOL_ID}}">
@@ -19,7 +20,7 @@
           <a href="https://coolcode.ca/">← CoolCode.ca</a
           ><a href="{{SOURCE_URL}}">Code and methods ↗</a>
         </nav>
-        <div class="kicker">Manitoba · Earth observation</div>
+        <div class="kicker">Satellite maps · Earth observation</div>
         <h1><img src="./mark.svg" alt="" width="54" height="54" />{{TITLE}}</h1>
         <p class="intro">{{DESCRIPTION}}</p>
         {{COMMITMENTS}}
@@ -27,6 +28,12 @@
     </header>
     <main id="main" class="frame">
       <div id="error" role="alert"></div>
+      <nav class="views" aria-label="Radar Scenes">
+        <a href="./" data-tab="original" aria-current="page">Red River</a>
+        <a href="?view=explore" data-tab="explore">Find scenes</a>
+        <a href="?view=terrain" data-tab="terrain">Radar &amp; elevation</a>
+      </nav>
+      <div id="original">
       <div class="viewer">
         <div>
           <div class="fields">
@@ -135,6 +142,74 @@
           changes the display only. Town markers are approximate.
         </p>
       </aside>
+      </div>
+      <div id="explore" hidden>
+        <section>
+          <h2>Find radar passes over a place</h2>
+          <p>Look up a town or enter coordinates below. Choose a width of 5 to 80 km and dates up to 92 days apart.</p>
+          <form class="row" id="geocode">
+            <label>Town or city<input type="search" id="town" minlength="2" maxlength="90" required placeholder="e.g. Langley" /></label>
+            <button>Look up place</button>
+          </form>
+          <p id="places-status" role="status"></p>
+          <div id="matches" class="row"></div>
+          <form id="lookup">
+            <div class="fields">
+              <label>Latitude<input id="lat-search" type="number" required step="any" min="-85" max="85" value="49.35" /></label>
+              <label>Longitude<input id="lon-search" type="number" required step="any" min="-180" max="180" value="-97.37" /></label>
+              <label>Width in km<input id="km" type="number" required min="5" max="80" value="28" /></label>
+              <label>From (UTC)<input id="start" required type="date" min="2014-10-10" value="2022-04-01" /></label>
+              <label>To (UTC)<input id="end" required type="date" min="2014-10-10" value="2022-05-10" /></label>
+            </div>
+            <div class="row"><button>Search Sentinel-1</button><button type="button" id="recent">Use last 6 weeks</button></div>
+          </form>
+          <p class="fine">The example is Morris, Manitoba. Place lookups go to Open-Meteo. Scene searches send the area and dates to Microsoft Planetary Computer. Turning on true colour also sends them to NASA. Use a public location.</p>
+          <p id="scene-status" role="status"></p>
+        </section>
+        <section id="compare" hidden>
+          <h2 id="comparison"></h2>
+          <p id="pairs" role="status"></p>
+          <label><input type="checkbox" id="photos" /> Also show NASA true colour for each day</label>
+          <div class="grid" id="pair"></div>
+          <div class="scale"></div>
+          <p class="fine">North is up. Radar power ranges from 0 (dark) to 0.20 or more (bright). Blank edges can occur on partial passes. NASA Terra MODIS shows daylight conditions on the selected date, at a different time and resolution. Clouds, polar night and coverage gaps can hide the surface.</p>
+        </section>
+        <aside class="notes">
+          <h2>What am I looking at?</h2>
+          <p>Compare how much radar energy bounces back to the satellite. A lake can appear almost black on a calm day and brighter when the wind picks up. Match the orbit, direction and polarization to reduce changes in viewing angle. A dark patch alone cannot confirm flooding.</p>
+          <p>Contains modified Copernicus Sentinel data from the selected years via <a href="https://planetarycomputer.microsoft.com/dataset/sentinel-1-rtc">Microsoft Planetary Computer</a>. <a href="https://www.earthdata.nasa.gov/data/tools/gibs">NASA EOSDIS GIBS</a> provides the true-colour layers. Place names from <a href="https://open-meteo.com/en/docs/geocoding-api">Open-Meteo</a> and <a href="https://www.geonames.org/">GeoNames</a> under <a href="https://creativecommons.org/licenses/by/4.0/">CC BY 4.0</a>.</p>
+        </aside>
+      </div>
+      <div id="terrain" hidden>
+        <section>
+          <h2>Where does the river meet low ground?</h2>
+          <p id="study-status" role="status">Loading the saved studies…</p>
+          <div class="fields">
+            <label>River corridor<select id="study"></select></label>
+            <label>Radar polarization<select id="band"><option value="0">VV · vertical return</option><option value="1">VH · horizontal return</option></select></label>
+            <label>Elevation map<select id="surface"><option value="nasa">NASADEM · 30 m</option><option value="opentopo">Copernicus · 90 m</option></select></label>
+          </div>
+          <div id="study-results" hidden>
+            <p id="prompt"></p>
+            <div id="towns" class="row"></div>
+            <p>Choose a point on any map, or focus a map and use the arrow keys. All three markers move together. North is up.</p>
+            <div class="grid" id="maps"></div>
+            <p id="values" role="status"></p>
+            <h3>Elevation along the selected latitude</h3>
+            <p id="cross-section"></p>
+            <canvas id="profile" width="1024" height="186" role="img" aria-label="West to east elevation profile"></canvas>
+            <div class="row"><span class="nasa">● NASADEM</span><span class="cop">● Copernicus</span><button id="export">Save this profile (CSV)</button></div>
+            <p class="fine" id="grid-note"></p>
+          </div>
+        </section>
+        <aside class="notes">
+          <h2>Reading the maps</h2>
+          <p>Both saved radar views use the same scale from weak (dark, −30 dB or less) to strong (bright, −5 dB or more). The radar sends a vertical pulse. VV measures the vertical part of the return, VH the horizontal part. Smooth water can look dark. Wind, crops and soil also affect the return.</p>
+          <p>Elevation is a surface estimate that can include trees and buildings. The models use different source years, spacing and vertical references. Their difference cannot tell you flood depth or how much the land has changed. Both use nearest grid points, rounded to metres.</p>
+          <p>Contains modified Copernicus Sentinel data (2021, 2022). Terrain-corrected Sentinel-1 GRD gamma nought via <a href="https://dataspace.copernicus.eu/">Copernicus Data Space Ecosystem</a>. <a href="https://doi.org/10.5067/MEASURES/NASADEM/NASADEM_HGT.001">NASADEM HGT v001</a> (EGM96) via NASA Earthdata. <a href="https://doi.org/10.5069/G9028PQB">Copernicus GLO-90</a> (EGM2008) via OpenTopography.</p>
+          <p><span id="dem-credit">Produced using Copernicus WorldDEM-90 © DLR e.V. 2010-2014 and © Airbus Defence and Space GmbH 2014-2018 provided under COPERNICUS by the European Union and ESA, all rights reserved.</span> European Space Agency (2024), distributed by OpenTopography.</p>
+        </aside>
+      </div>
     </main>
     <footer class="frame">
       By Jeffrey Dyer ·

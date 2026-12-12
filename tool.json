@@ -1,7 +1,7 @@
 {
   "id": "radarscenes",
   "title": "Radar Scenes",
-  "description": "Slide between two Sentinel-1 radar passes over the Red River south of Winnipeg. Follow the changing river corridor from April into July 2022.",
+  "description": "Compare Sentinel-1 radar passes over the Red River, search other places by date, or trace elevation across two Canadian river valleys.",
   "category": "explorers",
   "tags": [
     "Manitoba",
@@ -13,7 +13,11 @@
     "imagery",
     "Earth",
     "observation",
-    "Copernicus"
+    "Copernicus",
+    "NASA",
+    "elevation",
+    "British Columbia",
+    "Sentinel-1"
   ],
   "icon": "satellite",
   "url": "/radarscenes/",
@@ -21,7 +25,7 @@
   "hosting": "project",
   "access": "browser",
   "data_info": {
-    "mode": "snapshot",
-    "detail": "Eight terrain-corrected Sentinel-1 acquisitions share an extent, orbit and brightness scale."
+    "mode": "mixed",
+    "detail": "Eight saved Red River passes and two radar and elevation studies. Search the Sentinel-1 catalogue by area and compare NASA imagery for the same dates."
   }
 }
