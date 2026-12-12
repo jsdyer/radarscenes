@@ -5,10 +5,9 @@
     <meta name="viewport" content="width=device-width,initial-scale=1" />
     <meta name="description" content="{{DESCRIPTION}}" />
     <meta name="referrer" content="no-referrer" />
-    <title>Radar Scenes · Sentinel-1 and elevation · CoolCode</title>
+    <title>Find radar satellite images by place and date · Radar Scenes · CoolCode</title>
     <link rel="icon" href="./mark.svg" type="image/svg+xml" />
     <link rel="stylesheet" href="./style.css" />
-    <script type="module" src="./app.mjs"></script>
     <script type="module" src="./views.mjs"></script>
     {{VISIT_COUNTER}}
   </head>
@@ -29,11 +28,11 @@
     <main id="main" class="frame">
       <div id="error" role="alert"></div>
       <nav class="views" aria-label="Radar Scenes">
-        <a href="./" data-tab="original" aria-current="page">Red River</a>
-        <a href="?view=explore" data-tab="explore">Find scenes</a>
+        <a href="?view=explore" data-tab="explore" aria-current="page">Find scenes</a>
+        <a href="?view=original" data-tab="original">Flood example</a>
         <a href="?view=terrain" data-tab="terrain">Radar &amp; elevation</a>
       </nav>
-      <div id="original">
+      <div id="original" hidden>
       <div class="case-lead">
         <h2>Red River, Manitoba · Spring flood of 2022</h2>
         <p>Slide between April 3 and May 9 to see how the river changed near Morris during the <a href="https://www.gov.mb.ca/mti/wms/wm/pdf/reports/red_river_floodway_operation_report_spring_2022.pdf">2022 flood</a>. All eight images use the same satellite track so the viewing angle stays consistent.</p>
@@ -148,10 +147,10 @@
         </p>
       </aside>
       </div>
-      <div id="explore" hidden>
+      <div id="explore">
         <section>
-          <h2>Find radar passes over a place</h2>
-          <p>Look up a town or enter coordinates. New satellite passes can take a few days to appear.</p>
+          <h2>Search by place or coordinates</h2>
+          <p>Choose any dates since October 2014. Recent passes can take a few days to appear.</p>
           <details class="fine sharing">
             <summary>What leaves my browser?</summary>
             <p>Use a public place. <strong>Look up place</strong> sends the town name to Open-Meteo to find its coordinates. Satellite searches send the map area and dates to Microsoft Planetary Computer. Enabling true colour sends the same area and selected days to NASA for daylight images. Radar Scenes never asks for your device location.</p>
@@ -165,32 +164,36 @@
           <form id="lookup">
             <p id="area-label" role="status"></p>
             <div class="fields" id="area-fields">
-              <label>Latitude<input id="lat-search" type="number" required step="any" min="-85" max="85" /></label>
+              <label>Latitude<input id="lat-search" type="number" required step="any" min="-90" max="90" /></label>
               <label>Longitude<input id="lon-search" type="number" required step="any" min="-180" max="180" /></label>
-              <label>Width (5–80 km)<input id="km" type="number" required min="5" max="80" value="28" /></label>
+              <label>Width (km)<input id="km" type="number" required step="any" value="28" /></label>
               <label>From (UTC)<input id="start" required type="date" min="2014-10-10" /></label>
               <label>To (UTC)<input id="end" required type="date" min="2014-10-10" /></label>
             </div>
             <div class="row dates">
               <button id="search-scenes">Search Sentinel-1</button>
+              <span>Or search</span>
               <button type="button" id="recent">Last 6 weeks</button>
               <button type="button" id="longer">Last 12 weeks</button>
-              <small>Up to 92 days apart</small>
+              <button type="button" id="year">Last 52 weeks</button>
             </div>
           </form>
-          <div class="row examples">
-            <strong>Try a search</strong>
-            <div id="examples" class="row"></div>
-          </div>
           <p id="scene-status" role="status"></p>
+          <button id="stop" type="button" hidden>Stop search</button>
         </section>
-        <section id="compare" hidden>
+        <section id="compare" tabindex="-1" hidden>
           <h2 id="comparison"></h2>
           <p id="pairs" role="status"></p>
           <div class="row compare-modes">
             <button id="next-match" type="button">Next matching pass</button>
+            <button id="export-scenes" type="button">Pass list (CSV)</button>
             <button id="wipe" type="button" aria-pressed="false">Slide between dates</button>
             <label><input type="checkbox" id="photos" /> Add NASA true colour</label>
+          </div>
+          <div id="timeline" hidden>
+            <label for="pass-time">Move the second image through matching dates</label>
+            <input id="pass-time" type="range" min="0" step="1" />
+            <div><span id="earliest"></span><strong id="shown-day"></strong><span id="latest"></span></div>
           </div>
           <div id="swipe" hidden>
             <div class="row"><strong id="wipe-a"></strong><strong id="wipe-b"></strong></div>
@@ -199,8 +202,12 @@
           </div>
           <div class="grid" id="pair"></div>
           <div class="scale"></div>
-          <p class="fine">North is up. Radar power ranges from 0 (dark) to 0.20 or more (bright). Blank edges can occur on partial passes. NASA daylight images can differ in time and resolution. If Terra MODIS has no image, we check NOAA-20 VIIRS for the same day. Clouds, polar night and coverage gaps can hide the surface.</p>
+          <p class="fine">North is up. Radar power ranges from 0 (dark) to 0.20 or more (bright). “Partial” means the footprint may miss some of the map. Blank areas have no radar data. NASA daylight images can differ in time and resolution. If Terra MODIS has no image, we check NOAA-20 VIIRS for the same day. Clouds, polar night and coverage gaps can hide the surface.</p>
         </section>
+          <div class="row examples">
+            <strong>Example searches</strong>
+            <div id="examples" class="row"></div>
+          </div>
         <aside class="notes">
           <h2>What am I looking at?</h2>
           <p>Compare how much radar energy bounces back to the satellite. A lake can appear almost black on a calm day and brighter when the wind picks up. Match the orbit, direction and polarization to reduce changes in viewing angle. A dark patch alone cannot confirm flooding.</p>

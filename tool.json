@@ -1,23 +1,22 @@
 {
   "id": "radarscenes",
   "title": "Radar Scenes",
-  "description": "Compare Sentinel-1 radar passes over the Red River, search other places by date, or trace elevation across two Canadian river valleys.",
+  "description": "Search Sentinel-1 satellite images by place and date. Slide between radar passes and compare them with NASA daylight images.",
   "category": "explorers",
   "tags": [
-    "Manitoba",
-    "Red",
-    "River",
-    "flood",
+    "Sentinel-1",
+    "radar",
     "satellite",
     "SAR",
-    "imagery",
-    "Earth",
-    "observation",
+    "worldwide",
     "Copernicus",
     "NASA",
+    "true colour",
     "elevation",
+    "flood",
     "British Columbia",
-    "Sentinel-1"
+    "Manitoba",
+    "Red River"
   ],
   "icon": "satellite",
   "url": "/radarscenes/",
@@ -26,6 +25,6 @@
   "access": "browser",
   "data_info": {
     "mode": "mixed",
-    "detail": "Explore eight saved 2022 Red River passes and two historical radar and elevation studies, or search recent Sentinel-1 passes and compare NASA imagery for matching days."
+    "detail": "Look up towns worldwide and search the available Sentinel-1 archive from October 2014 onward. Saved Canadian examples pair radar imagery with elevation."
   }
 }

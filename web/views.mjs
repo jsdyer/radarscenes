@@ -1,11 +1,20 @@
-import {$, btn, cls, el, link, opt} from './ui.mjs';
-import {limits, area, range, catalogue, items, bestPair, sameTrack, stac, radarURL, photoURL, examples, recentWeeks, matchingDates} from './geography.mjs';
+import {$, btn, cls, el, link, save} from './ui.mjs';
+import {limits, area, range, catalogue, searchPasses, bestPair, sameTrack, stac, radarURL, photoURL, examples, recentWeeks, matchingDates} from './geography.mjs';
 
-let started = false;
+let started = false, archiveStarted = false;
 const views = [...document.querySelectorAll('.views a')];
 function show() {
   const requested = new URL(location.href).searchParams.get('view');
-  const key = views.some(a => a.dataset.tab === requested) ? requested : 'original';
+  const hash = new URLSearchParams(location.hash.slice(1));
+  const archived = ['a','b','lat','lon'].some(k=>hash.has(k));
+  const key = views.some(a => a.dataset.tab === requested) ? requested : archived ? 'original' : 'explore';
+  if (key === 'original' && !archiveStarted) {
+    archiveStarted = true;
+    import('./app.mjs').catch(() => {
+      archiveStarted = false;
+      $('error').textContent = 'Could not load the flood example. Try again later.';
+    });
+  }
   for (const a of views) {
     const chosen = a.dataset.tab === key;
     $(a.dataset.tab).hidden = !chosen;
@@ -28,7 +37,7 @@ for (const a of views) a.onclick = event => {
     const url = new URL(location.href);
     url.hash = '';
     if (a.dataset.tab === 'original') {
-      url.searchParams.delete('view');
+      url.searchParams.set('view','original');
       if (document.body.id==='ready') url.hash = new URLSearchParams({
         a:$('a').value, b:$('b').value, lon:$('lon').value, lat:$('lat').value
       });
@@ -41,22 +50,26 @@ for (const a of views) a.onclick = event => {
 window.addEventListener('popstate',show);
 show();
 
-let placeRequest = 0, sceneRequest = 0, place = '';
+let placeRequest = 0, sceneRequest = 0, place = '', active;
+const presets = [['recent',6],['longer',12],['year',52]];
 function clearResults() {
   ++sceneRequest;
+  active?.abort();
+  $('stop').hidden=true;
   $('compare').hidden = true;
   $('scene-status').replaceChildren();
   $('photos').checked = false;
 }
 function dates([from,to]) {
   clearResults();
+  $('end').min = $('start').min = limits.firstDay;
   $('end').max = $('start').max = recentWeeks()[1];
   $('start').value = from;
   $('end').value = to;
   datePreset();
 }
 function datePreset() {
-  for(const [id,weeks] of [['recent',6],['longer',12]]) {
+  for(const [id,weeks] of presets) {
     const [from,to]=recentWeeks(weeks);
     $(id).setAttribute('aria-pressed',String($('start').value===from && $('end').value===to));
   }
@@ -64,7 +77,7 @@ function datePreset() {
 function areaLabel() {
   const lat=$('lat-search').valueAsNumber,lon=$('lon-search').valueAsNumber;
   const valid=Number.isFinite(lat) && Number.isFinite(lon);
-  $('search-scenes').disabled=!valid;
+  for(const id of ['search-scenes',...presets.map(([id])=>id)]) $(id).disabled=!valid;
   $('area-label').textContent=valid ?
     (place || 'Custom coordinates') : 'Choose a place or enter both coordinates.';
 }
@@ -94,8 +107,11 @@ function searchExample(example) {
   $('lookup').requestSubmit();
   $('lookup').scrollIntoView({block:'nearest'});
 }
-$('recent').onclick=()=>dates(recentWeeks());
-$('longer').onclick=()=>dates(recentWeeks(12));
+function quickSearch(weeks){
+  dates(recentWeeks(weeks));
+  $('lookup').requestSubmit();
+}
+for(const [id,weeks] of presets) $(id).onclick=()=>quickSearch(weeks);
 $('lookup').oninput = event => {
   if (['lat-search','lon-search'].includes(event.target.id)) {
     resetPlace();
@@ -116,8 +132,11 @@ $('latest-morris').onclick=()=>{
   searchExample({...examples.find(e=>e.name==='Morris'),dates:null});
 };
 applyExample(examples[0]);
-async function getJSON(url) {
-  const response = await fetch(url,{credentials:'omit',signal:AbortSignal.timeout(24000)});
+async function getJSON(url,cancel) {
+  const timeout=AbortSignal.timeout(30000);
+  const signal=cancel && AbortSignal.any ? AbortSignal.any([cancel,timeout]) : timeout;
+  const response = await fetch(url,{credentials:'omit',signal,referrerPolicy:'no-referrer'});
+  if (response.status === 429) throw Error('Busy');
   if (!response.ok) throw Error('Unavailable');
   return response.json();
 }
@@ -127,10 +146,10 @@ $('geocode').onsubmit = async event => {
   $('matches').replaceChildren();
   msg.textContent = 'Looking for places…';
   try {
-    const query = new URLSearchParams({name,count:10,language:'en',format:'json'});
+    const query = new URLSearchParams({name,count:100,language:'en',format:'json'});
     const results = await getJSON('https://geocoding-api.open-meteo.com/v1/search?' + query);
     if (ticket !== placeRequest) return;
-    const matches = (results.results||[]).filter(r=>area(r.latitude,r.longitude,limits.minKm));
+    const matches = (results.results||[]).filter(r=>Number.isFinite(r.latitude)&&Number.isFinite(r.longitude));
     msg.textContent = matches.length ? 'Choose a place to fill the coordinates.' :
       'No matching place. Try a larger nearby town or enter the coordinates.';
     for (const hit of matches) {
@@ -203,6 +222,12 @@ overlay.onpointerdown=event=>{overlay.setPointerCapture(event.pointerId);drag(ev
 overlay.onpointermove=drag;
 
 function compare(rows,bounds) {
+  $('export-scenes').onclick=()=>{
+    const records=rows.map(r=>[r.day,r.clock,r.track,r.state,r.band,r.center?'centre':'edge',r.id].join(','));
+    save('sentinel-1-passes.csv',['date_utc,time_utc,relative_orbit,direction,polarization,footprint,item_id',...records].join('\r\n')+'\r\n','text/csv');
+  };
+  const slider=$('pass-time');
+  $('timeline').hidden=true;
   const choices=bestPair(rows),slots=[],selectors=[];
   const swipe=$('swipe'), wipe=$('wipe'), next=$('next-match');
   $('pair').replaceChildren();
@@ -237,11 +262,25 @@ function compare(rows,bounds) {
     const alternatives=matchingDates(rows,choices[0]);
     next.disabled=!alternatives.some(index=>index!==choices[1]);
     next.hidden=next.disabled;
-    next.onclick=()=>{
-      choices[1]=alternatives[(alternatives.indexOf(choices[1])+1)%alternatives.length];
+    const position=alternatives.indexOf(choices[1]);
+    function choose(index) {
+      choices[1]=alternatives[index];
       selectors[1].value=choices[1];
       draw(1);
-    };
+    }
+    next.onclick=()=>choose((position+1)%alternatives.length);
+    $('timeline').hidden=alternatives.length<2 || position<0;
+    if (!$('timeline').hidden) {
+      slider.max=alternatives.length-1;
+      slider.value=position;
+      slider.setAttribute('aria-valuetext',b.day);
+      $('earliest').textContent=rows[alternatives[0]].day;
+      $('latest').textContent=rows[alternatives.at(-1)].day;
+      const label=day=>day+' · '+(Number(slider.value)+1)+' of '+alternatives.length;
+      $('shown-day').textContent=label(b.day);
+      slider.oninput=()=>{$('shown-day').textContent=label(rows[alternatives[Number(slider.value)]].day);};
+      slider.onchange=()=>choose(Number(slider.value));
+    }
     wipe.disabled=a.id===b.id || slots.some(s=>s.img.hidden);
     if(wipe.disabled)swipe.hidden=true;
     wipe.setAttribute('aria-pressed',String(!swipe.hidden));
@@ -279,7 +318,10 @@ function compare(rows,bounds) {
     const sel=el('select'),home=el('div');
     selectors.push(sel);
     slots.push({home,photo:el('div')});
-    rows.forEach((r,k)=>opt(sel,k,r.day+' · '+r.clock+' UTC · '+r.track+' '+r.state+' · '+r.band.toUpperCase()+(r.center?'':' · edge')));
+    const options=document.createDocumentFragment();
+    rows.forEach((r,k)=>options.append(new Option(r.day+' · '+r.clock+' UTC · '+r.track+' '+r.state+' · '+r.band.toUpperCase()+
+      (!r.center?' · edge':r.cover<1?' · partial':''),k)));
+    sel.append(options);
     sel.value=selected;
     sel.onchange=()=>{choices[i]=Number(sel.value); draw(i);};
     $('pair').append(el('div',el('label',i?'Compare with':'First pass',sel),home));
@@ -297,30 +339,56 @@ $('lookup').onsubmit = async event => {
   const [lat,lon,km] = ['lat-search','lon-search','km'].map(id=>$(id).valueAsNumber);
   const start = $('start').value, end = $('end').value, bounds = area(lat,lon,km);
   if (!bounds) {
-    status.textContent = 'Use a smaller area that stays clear of the 180° meridian.';
+    status.textContent = 'Use a positive width that keeps the map between the poles and on one side of the 180° meridian.';
     return;
   }
   if (!range(start,end)) {
-    status.textContent = 'Choose dates in order, at most 92 days apart, ending today or earlier.';
+    status.textContent = 'Choose dates in order, from 10 October 2014 to today in UTC.';
     return;
   }
-  status.textContent = 'Searching the radar catalogue…';
+  const controller=active=new AbortController();
+  const stop=$('stop');
+  stop.hidden=false;
+  stop.textContent='Stop search';
+  stop.onclick=()=>controller.abort();
+  status.textContent='Searching '+start+' to '+end+' UTC…';
+  const retry=()=>status.append(' ',btn('Try again',()=>$('lookup').requestSubmit()));
   try {
-    const result = await getJSON(catalogue(bounds,start,end));
+    const {rows,error}=await searchPasses(catalogue(bounds,start,end),lat,lon,bounds,start,end,
+      url=>getJSON(url,controller.signal),
+      count=>{
+        controller.signal.throwIfAborted();
+        status.textContent=count+' passes found so far. Loading earlier dates…';
+        stop.textContent='Stop and show these passes';
+      });
     if (ticket !== sceneRequest) return;
-    const rows = items(result,lat,lon).filter(r=>r.day>=start && r.day<=end);
     if (!rows.length) {
       status.textContent = 'No matching passes. Try earlier dates or a larger area. ';
       if (end!==recentWeeks()[1] || start!==recentWeeks(12)[0]) {
-        status.append(btn('Search the last 12 weeks',()=>{dates(recentWeeks(12));$('lookup').requestSubmit();}));
+        status.append(btn('Search the last 12 weeks',()=>quickSearch(12)));
       }
       return;
     }
-    status.textContent = rows.length+(rows.length===1?' pass available':' passes available')+(result.features.length===limits.results?' from the first '+limits.results+' results. Narrow the dates to see more.':'.');
-    status.textContent+=' Latest match on '+rows.at(-1).day+' UTC.';
+    const days=new Set(rows.map(r=>r.day)).size;
+    status.textContent=rows.length+(rows.length===1?' pass available':' passes available')+' · '+
+      (days===1?rows[0].day:days+' dates from '+rows[0].day+' to '+rows.at(-1).day)+' UTC.';
+    if (error) {
+      status.append(controller.signal.aborted?' Search stopped. Earlier dates may be missing.':' Incomplete search. Earlier dates could not be loaded.');
+      retry();
+    }
     $('comparison').textContent=(place || lat.toFixed(4)+', '+lon.toFixed(4))+' · '+km+' km across';
     compare(rows,bounds);
-  } catch {
-    if (ticket === sceneRequest) status.textContent = 'The catalogue could not respond. Try again or open a saved study under Radar & elevation.';
+    status.append(' ',btn('View images ↓',()=>{
+      $('compare').focus({preventScroll:true});
+      $('compare').scrollIntoView({block:'start'});
+    }));
+  } catch (err) {
+    if (ticket !== sceneRequest) return;
+    status.textContent = controller.signal.aborted ? 'Search stopped.' : err.message==='Busy' ?
+      'The catalogue is busy. Wait a minute before searching again.' :
+      'The catalogue could not respond. You can still open the saved examples.';
+    retry();
+  } finally {
+    if(ticket===sceneRequest)stop.hidden=true;
   }
 };

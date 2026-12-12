@@ -40,6 +40,11 @@ def run():
             t.on("pageerror", lambda e: errors.append(str(e)))
             t.goto(url, wait_until="domcontentloaded", timeout=90000)
             t.set_default_timeout(40000)
+            t.wait_for_selector('#examples button')
+            assert t.is_visible('#explore') and not t.is_visible('#original')
+            assert 'Red River' not in t.inner_text('.intro')
+            assert t.locator('#left').get_attribute('src') is None
+            t.click('[data-tab=original]')
             t.locator("#ready").wait_for()
             assert t.evaluate("document.documentElement.scrollWidth<=innerWidth+1")
             t.screenshot(path=str(out / f"{width}.png"), full_page=True)
@@ -104,6 +109,13 @@ def run():
             assert t.input_value('#start') == '2022-04-03'
             assert t.input_value('#end') == '2022-05-09'
             assert 'Matched geometry' in t.inner_text('#pairs')
+            with t.expect_download() as passes:
+                t.click('#export-scenes')
+            assert '2022-04-15' in passes.value.path().read_text()
+            t.locator('#pass-time').press('Home')
+            assert '2022-04-15' in t.inner_text('#wipe-b')
+            t.locator('#pass-time').press('End')
+            assert '2022-05-09' in t.inner_text('#wipe-b')
             t.click('#wipe')
             assert t.is_visible('#overlay')
             assert t.locator('#overlay img').count()==2
@@ -127,14 +139,18 @@ def run():
             t.click('#longer')
             assert t.input_value('#end')==today
             assert t.evaluate("document.querySelector('#end').valueAsNumber - document.querySelector('#start').valueAsNumber") == 83*86400000
+            t.wait_for_selector('#scene-status:has-text("No matching passes")')
             t.click('#recent')
             assert not t.is_visible('#compare')
-            t.click('#search-scenes')
             t.wait_for_selector('#scene-status button')
             assert 'No matching passes' in t.inner_text('#scene-status')
             t.click('#scene-status button')
             t.wait_for_selector('#scene-status:has-text("No matching passes")')
             assert t.locator('#scene-status button').count()==0
+            t.fill('#start','2014-10-10')
+            t.click('#search-scenes')
+            t.wait_for_selector('#compare')
+            assert t.locator('#pair select').first.locator('option').count()==3
             t.click('[data-tab="original"]')
             t.click('#latest-morris')
             assert t.input_value('#town')=='Morris'
@@ -142,6 +158,9 @@ def run():
             assert t.is_visible('#lookup')
             assert 'lon=' not in t.url
             assert t.evaluate("document.documentElement.scrollWidth<=innerWidth+1")
+            t.goto(url+'#a=2022-04-15&b=2022-05-09',wait_until='domcontentloaded')
+            t.wait_for_selector('#reading p')
+            assert t.input_value('#a')=='2022-04-15'
             assert not errors, errors
             t.close()
         b.close()
