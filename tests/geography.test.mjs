@@ -1,7 +1,7 @@
 import assert from 'node:assert/strict';
 import test from 'node:test';
 import {readFileSync} from 'node:fs';
-import {area, bestPair, catalogue, db, elevations, high, items, middle, photoURL, radarURL, range, sample} from '../web/geography.mjs';
+import {area, examples, matchingDates, recentWeeks, bestPair, catalogue, db, elevations, high, items, middle, photoURL, radarURL, range, sample} from '../web/geography.mjs';
 
 test('Search bounds, dates and external URLs', () => {
   for(const args of [[86,0,20],[0,179.99,80],[15,NaN,10],[0,0,2],[0,0,155]])
@@ -50,4 +50,23 @@ test('All study grids align and heights are encoded in little-endian metres', ()
   assert.deepEqual(elevations([-32768,0,-4,133]),[-4,133]);
   assert.equal(db(0),'No data');
   assert.equal(high(-32768),'No data');
+});
+
+test('Recent presets use inclusive UTC dates, independent of the two flood comparisons',()=>{
+  assert.deepEqual(recentWeeks(6,Date.parse('2026-12-11T23:45:00-07:00')),['2026-11-01','2026-12-12']);
+  assert.deepEqual(recentWeeks(12,Date.parse('2024-01-01T04:00Z')),['2023-10-10','2024-01-01']);
+  assert.equal(examples[0].dates,undefined);
+  for(const example of examples) {
+    assert.ok(area(example.latitude,example.longitude,28));
+    if(example.dates)assert.ok(range(...example.dates));
+  }
+});
+test('Cycle only through comparable dates, preferring the view over the centre',()=>{
+  const scenes=[1,1,2,2,3,4,5,6].map(day=>({day,band:'vv',track:11,state:'ascending',center:true}));
+  scenes[2].center=false;
+  scenes[4].track=15;
+  scenes[5].state='descending';
+  scenes[6].band='hh';
+  assert.deepEqual(matchingDates(scenes,0),[3,7]);
+  assert.deepEqual(matchingDates(scenes,4),[]);
 });

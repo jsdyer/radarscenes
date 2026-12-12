@@ -34,6 +34,11 @@
         <a href="?view=terrain" data-tab="terrain">Radar &amp; elevation</a>
       </nav>
       <div id="original">
+      <div class="case-lead">
+        <h2>Red River, Manitoba · Spring flood of 2022</h2>
+        <p>Slide between April 3 and May 9 to see how the river changed near Morris during the <a href="https://www.gov.mb.ca/mti/wms/wm/pdf/reports/red_river_floodway_operation_report_spring_2022.pdf">2022 flood</a>. All eight images use the same satellite track so the viewing angle stays consistent.</p>
+        <div><button type="button" id="latest-morris">See recent Morris passes</button><br /><small>Searches Microsoft’s catalogue</small></div>
+      </div>
       <div class="viewer">
         <div>
           <div class="fields">
@@ -146,33 +151,55 @@
       <div id="explore" hidden>
         <section>
           <h2>Find radar passes over a place</h2>
-          <p>Look up a town or enter coordinates below. Choose a width of 5 to 80 km and dates up to 92 days apart.</p>
+          <p>Look up a town or enter coordinates. New satellite passes can take a few days to appear.</p>
+          <details class="fine sharing">
+            <summary>What leaves my browser?</summary>
+            <p>Use a public place. <strong>Look up place</strong> sends the town name to Open-Meteo to find its coordinates. Satellite searches send the map area and dates to Microsoft Planetary Computer. Enabling true colour sends the same area and selected days to NASA for daylight images. Radar Scenes never asks for your device location.</p>
+          </details>
           <form class="row" id="geocode">
-            <label>Town or city<input type="search" id="town" minlength="2" maxlength="90" required placeholder="e.g. Langley" /></label>
+            <label>Town or city<input type="search" id="town" minlength="2" maxlength="90" required placeholder="Enter a town" autocomplete="off" /></label>
             <button>Look up place</button>
           </form>
           <p id="places-status" role="status"></p>
           <div id="matches" class="row"></div>
           <form id="lookup">
-            <div class="fields">
-              <label>Latitude<input id="lat-search" type="number" required step="any" min="-85" max="85" value="49.35" /></label>
-              <label>Longitude<input id="lon-search" type="number" required step="any" min="-180" max="180" value="-97.37" /></label>
-              <label>Width in km<input id="km" type="number" required min="5" max="80" value="28" /></label>
-              <label>From (UTC)<input id="start" required type="date" min="2014-10-10" value="2022-04-01" /></label>
-              <label>To (UTC)<input id="end" required type="date" min="2014-10-10" value="2022-05-10" /></label>
+            <p id="area-label" role="status"></p>
+            <div class="fields" id="area-fields">
+              <label>Latitude<input id="lat-search" type="number" required step="any" min="-85" max="85" /></label>
+              <label>Longitude<input id="lon-search" type="number" required step="any" min="-180" max="180" /></label>
+              <label>Width (5–80 km)<input id="km" type="number" required min="5" max="80" value="28" /></label>
+              <label>From (UTC)<input id="start" required type="date" min="2014-10-10" /></label>
+              <label>To (UTC)<input id="end" required type="date" min="2014-10-10" /></label>
             </div>
-            <div class="row"><button>Search Sentinel-1</button><button type="button" id="recent">Use last 6 weeks</button></div>
+            <div class="row dates">
+              <button id="search-scenes">Search Sentinel-1</button>
+              <button type="button" id="recent">Last 6 weeks</button>
+              <button type="button" id="longer">Last 12 weeks</button>
+              <small>Up to 92 days apart</small>
+            </div>
           </form>
-          <p class="fine">The example is Morris, Manitoba. Place lookups go to Open-Meteo. Scene searches send the area and dates to Microsoft Planetary Computer. Turning on true colour also sends them to NASA. Use a public location.</p>
+          <div class="row examples">
+            <strong>Try a search</strong>
+            <div id="examples" class="row"></div>
+          </div>
           <p id="scene-status" role="status"></p>
         </section>
         <section id="compare" hidden>
           <h2 id="comparison"></h2>
           <p id="pairs" role="status"></p>
-          <label><input type="checkbox" id="photos" /> Also show NASA true colour for each day</label>
+          <div class="row compare-modes">
+            <button id="next-match" type="button">Next matching pass</button>
+            <button id="wipe" type="button" aria-pressed="false">Slide between dates</button>
+            <label><input type="checkbox" id="photos" /> Add NASA true colour</label>
+          </div>
+          <div id="swipe" hidden>
+            <div class="row"><strong id="wipe-a"></strong><strong id="wipe-b"></strong></div>
+            <div id="overlay"></div>
+            <label>Reveal the first date<input type="range" id="divider" min="0" max="100" value="50" /></label>
+          </div>
           <div class="grid" id="pair"></div>
           <div class="scale"></div>
-          <p class="fine">North is up. Radar power ranges from 0 (dark) to 0.20 or more (bright). Blank edges can occur on partial passes. NASA Terra MODIS shows daylight conditions on the selected date, at a different time and resolution. Clouds, polar night and coverage gaps can hide the surface.</p>
+          <p class="fine">North is up. Radar power ranges from 0 (dark) to 0.20 or more (bright). Blank edges can occur on partial passes. NASA daylight images can differ in time and resolution. If Terra MODIS has no image, we check NOAA-20 VIIRS for the same day. Clouds, polar night and coverage gaps can hide the surface.</p>
         </section>
         <aside class="notes">
           <h2>What am I looking at?</h2>
@@ -183,6 +210,7 @@
       <div id="terrain" hidden>
         <section>
           <h2>Where does the river meet low ground?</h2>
+          <p>These two saved studies pair radar images from the same orbit around floods in <a href="https://www.gov.mb.ca/mti/wms/wm/pdf/reports/red_river_floodway_operation_report_spring_2022.pdf">Manitoba in spring 2022</a> and the <a href="https://news.gov.bc.ca/releases/2021TRAN0152-002174">Fraser Valley in November 2021</a>. Compare the changing radar signal with the shape of the land.</p>
           <p id="study-status" role="status">Loading the saved studies…</p>
           <div class="fields">
             <label>River corridor<select id="study"></select></label>

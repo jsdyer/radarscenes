@@ -3,6 +3,16 @@ import {point} from './model.mjs';
 // Live search configuration. Keep form hints and bounds in index.html aligned.
 export const limits={minKm:5,maxKm:80,maxDays:92,results:100,firstDay:'2014-10-10'};
 export const stac='https://planetarycomputer.microsoft.com/api/stac/v1/';
+export const examples = [
+  {label:'Langley · recent', name:'Langley', admin1:'British Columbia', country:'Canada', latitude:49.10107, longitude:-122.65883},
+  {label:'Red River · 2022 flood', name:'Morris', admin1:'Manitoba', country:'Canada', latitude:49.35, longitude:-97.37, dates:['2022-04-03','2022-05-09']},
+  {label:'Lower Fraser · 2021 flood', name:'Fort Langley', admin1:'British Columbia', country:'Canada', latitude:49.17, longitude:-122.58, dates:['2021-11-04','2021-11-16']},
+];
+export function recentWeeks(weeks=6, now=Date.now()) {
+  // Both endpoints are included. Use UTC throughout, including at year boundaries.
+  const day=ms=>new Date(ms).toISOString().slice(0,10);
+  return [day(now-(weeks*7-1)*86400000), day(now)];
+}
 export function area(lat,lon,width) {
   if(![lat,lon,width].every(Number.isFinite)||Math.abs(lat)>85||Math.abs(lon)>180||width<limits.minKm||width>limits.maxKm)return null;
   const dy=width/222.39, dx=dy/Math.cos(lat*Math.PI/180);
@@ -33,6 +43,15 @@ export function items(data,lat,lon) {
   }).sort((a,b)=>a.day.localeCompare(b.day)||a.clock.localeCompare(b.clock));
 }
 export const sameTrack=(a,b)=>a.track===b.track&&a.state===b.state&&a.band===b.band;
+export function matchingDates(records,first) {
+  const a=records[first], dates=new Map();
+  records.forEach((record,i)=>{
+    if(record.day===a.day||!sameTrack(a,record))return;
+    const other=records[dates.get(record.day)];
+    if(!other || (record.center&&!other.center)) dates.set(record.day,i);
+  });
+  return [...dates.values()];
+}
 export function bestPair(records) {
   let best=[0,Math.max(0,records.length-1)], score=-1;
   records.forEach((a,i)=>{
@@ -48,9 +67,9 @@ export function radarURL(bounds,record){
   return 'https://planetarycomputer.microsoft.com/api/data/v1/item/bbox/'+bounds.join(',')+'/640x640.png?'+
     new URLSearchParams({collection:'sentinel-1-rtc',item:record.id,assets:record.band,rescale:'0,0.20'});
 }
-export function photoURL(bounds,day){
+export function photoURL(bounds,day,sensor='MODIS_Terra'){
   return 'https://gibs.earthdata.nasa.gov/wms/epsg4326/best/wms.cgi?'+new URLSearchParams({
-    SERVICE:'WMS',REQUEST:'GetMap',VERSION:'1.1.1',LAYERS:'MODIS_Terra_CorrectedReflectance_TrueColor',
+    SERVICE:'WMS',REQUEST:'GetMap',VERSION:'1.1.1',LAYERS:sensor+'_CorrectedReflectance_TrueColor',
     STYLES:'',SRS:'EPSG:4326',BBOX:bounds.join(','),WIDTH:640,HEIGHT:640,FORMAT:'image/jpeg',TIME:day});
 }
 export function sample(s,lon,lat) {

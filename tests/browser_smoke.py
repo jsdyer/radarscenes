@@ -68,28 +68,80 @@ def run():
             assert 'egm2008_m' in download.value.path().read_text()
             assert t.evaluate("document.documentElement.scrollWidth<=innerWidth+1")
             t.click('[data-tab="explore"]')
+            assert 'Langley, British Columbia' in t.inner_text('#area-label')
+            assert t.input_value('#town') == 'Langley'
+            assert t.input_value('#lon-search') == '-122.65883'
+            today=t.evaluate('new Date().toISOString().slice(0,10)')
+            assert t.input_value('#end') == today
+            assert t.evaluate("document.querySelector('#end').valueAsNumber - document.querySelector('#start').valueAsNumber") == 41*86400000
+            assert 'lon=' not in t.url
+            t.screenshot(path=str(out / f"{width}-search.png"), full_page=True)
             t.route('https://geocoding-api.open-meteo.com/**',
-                    lambda r: r.fulfill(json={"results":[dict(name="Langley", latitude=49.1, longitude=-122.6)]},
+                    lambda r: r.fulfill(json={"results":[dict(name="Lisbon",country="Portugal",latitude=38.7,longitude=-9.14)]},
                                         headers={'Access-Control-Allow-Origin':'*'}))
-            t.fill('#town','Langley')
+            t.fill('#town','Lisbon')
+            assert not t.input_value('#lon-search')
+            assert t.is_disabled('#search-scenes')
             t.click('#geocode button')
             t.click('#matches button')
-            assert t.input_value('#lon-search') == '-122.6'
+            assert t.input_value('#lon-search') == '-9.14'
+            assert 'Lisbon, Portugal' in t.inner_text('#area-label')
+            t.fill('#lat-search','54')
+            assert not t.input_value('#town')
+            assert 'Custom coordinates' in t.inner_text('#area-label')
             t.route('https://planetarycomputer.microsoft.com/api/stac/**',
                     lambda r: r.fulfill(json={"features":[
-                        dict(id='S1A_IW_'+day+'_rtc', assets={'vv':{}}, bbox=[-123,49,-122,50],
-                             properties={'sat:relative_orbit':13,'sat:orbit_state':'descending',
-                                         'datetime':'2022-04-'+day+'T12:42:21Z'})
-                        for day in ('03','15')]}, headers={'Access-Control-Allow-Origin':'*'}))
-            t.route('https://planetarycomputer.microsoft.com/api/data/**', lambda r: r.abort())
-            t.click('#lookup button:first-child')
+                        dict(id='S1A_IW_'+day.replace('-', '')+'_rtc', assets={'vv':{}}, bbox=[-98,49,-97,50],
+                             properties={'sat:relative_orbit':12,'sat:orbit_state':'descending',
+                                         'datetime':'2022-'+day+'T12:42:21Z'})
+                        for day in ('04-03','04-15','05-09')]}, headers={'Access-Control-Allow-Origin':'*'}))
+            t.route('https://planetarycomputer.microsoft.com/api/data/**',
+                    lambda r: r.fulfill(path=str(root / 'dist/data/2022-04-03.png')))
+            t.click('#examples button:has-text("Red River")')
             t.wait_for_selector('#pair select')
+            assert 'Morris, Manitoba' in t.inner_text('#area-label')
+            assert 'Morris, Manitoba' in t.inner_text('#comparison')
+            assert t.input_value('#start') == '2022-04-03'
+            assert t.input_value('#end') == '2022-05-09'
             assert 'Matched geometry' in t.inner_text('#pairs')
+            t.click('#wipe')
+            assert t.is_visible('#overlay')
+            assert t.locator('#overlay img').count()==2
+            t.fill('#divider','74')
+            t.click('#next-match')
+            assert '2022-04-15' in t.inner_text('#wipe-b')
+            assert t.locator('#overlay img').count()==2
+            t.click('#wipe')
+            assert not t.is_visible('#overlay')
+            assert t.locator('#pair img').count()==2
             assert t.evaluate("document.documentElement.scrollWidth<=innerWidth+1")
             t.click('[data-tab="original"]')
             assert t.input_value('#slide') == '80'
             t.go_back()
             assert t.is_visible('#compare')
+            t.fill('#end','2022-04-03')
+            t.click('#search-scenes')
+            t.wait_for_selector('#pairs:has-text("One pass")')
+            assert t.locator('#pair img').count()==1
+            assert not t.is_visible('#wipe')
+            t.click('#longer')
+            assert t.input_value('#end')==today
+            assert t.evaluate("document.querySelector('#end').valueAsNumber - document.querySelector('#start').valueAsNumber") == 83*86400000
+            t.click('#recent')
+            assert not t.is_visible('#compare')
+            t.click('#search-scenes')
+            t.wait_for_selector('#scene-status button')
+            assert 'No matching passes' in t.inner_text('#scene-status')
+            t.click('#scene-status button')
+            t.wait_for_selector('#scene-status:has-text("No matching passes")')
+            assert t.locator('#scene-status button').count()==0
+            t.click('[data-tab="original"]')
+            t.click('#latest-morris')
+            assert t.input_value('#town')=='Morris'
+            assert t.input_value('#end')==today
+            assert t.is_visible('#lookup')
+            assert 'lon=' not in t.url
+            assert t.evaluate("document.documentElement.scrollWidth<=innerWidth+1")
             assert not errors, errors
             t.close()
         b.close()

@@ -98,7 +98,7 @@ Promise.all([data(), data("config.json")])
       let ticket = ++seq,
         [x, y] = pt,
         [u, v] = M.point(x, y, c.bounds);
-      state({ a: a.value, b: b.value, lon: x.toFixed(5), lat: y.toFixed(5) });
+      if (!$("original").hidden) state({ a: a.value, b: b.value, lon: x.toFixed(5), lat: y.toFixed(5) });
       $("lon").value = x.toFixed(5);
       $("lat").value = y.toFixed(5);
       $("dot").style.left = u * 100 + "%";

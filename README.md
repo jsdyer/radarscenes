@@ -5,13 +5,21 @@ By Jeffrey Dyer · [Open Radar Scenes](https://coolcode.ca/radarscenes/)
 Compare Sentinel-1 radar passes over the Red River, search other places by date, or trace elevation across two Canadian river valleys.
 
 <!-- coolcode:guide -->
-Slide between April 3 and May 9 near Morris, Manitoba. Choose Find scenes to search your own town and dates. In Radar & elevation, tap either radar view to compare heights along the same latitude.
+Follow the 2022 Red River flood near Morris, Manitoba, or choose Find scenes to search the past six weeks over Langley, BC or your own town. Slide between dates or step through passes with the same viewing angle. In Radar & elevation, tap either radar view to compare heights along the same latitude.
 <!-- /coolcode:guide -->
+
+## Exploring dates
+
+**Find scenes** starts with Langley, British Columbia and six weeks ending today in UTC. Select **Search Sentinel-1** for that area. For a different town, type its name, select **Look up place** and pick a result before searching. You can also enter coordinates. Adjust the width, choose dates up to 92 days apart or switch to twelve weeks. The newest available acquisition can lag behind today.
+
+Use **Slide between dates** to drag the boundary between images. **Next matching pass** keeps the first image fixed and cycles through other dates with the same track, orbit direction and polarization if another matching date exists. Each example button submits the displayed area and period. Submitted names and dates are kept out of share links.
+
+**Why 2022?** The [Red River flood](https://www.gov.mb.ca/mti/wms/wm/pdf/reports/red_river_floodway_operation_report_spring_2022.pdf) is a historical case study. Compare April 3 with May 9 along one satellite track and follow the water through July 8. A separate example compares November 4 and 16 around [Fraser Valley flooding in 2021](https://news.gov.bc.ca/releases/2021TRAN0152-002174). The two saved radar and elevation studies use those dates so visitors can reproduce a comparison. The retrieval date records when the source files were downloaded.
 
 ## Coverage and privacy
 
 - **Red River** keeps eight matched 2022 passes. Place markers and dates are reflected in the URL fragment. The Data Drawer link carries both dates in chronological order.
-- **[Find scenes](https://coolcode.ca/radarscenes/?view=explore)** sends submitted place names to Open-Meteo and search bounds and dates to Microsoft Planetary Computer. True colour sends the area and dates to NASA when enabled. Search input is not saved to a URL, log or profile by this tool. Providers receive normal browser requests, including IP address.
+- **[Find scenes](https://coolcode.ca/radarscenes/?view=explore)** sends submitted place names to Open-Meteo and search bounds and dates to Microsoft Planetary Computer. True colour sends the area and dates to NASA when enabled. The search stays in this tab. Radar Scenes excludes it from the page address, logs and profiles. Providers receive normal browser requests, including IP address.
 - **[Radar & elevation](https://coolcode.ca/radarscenes/?view=terrain)** loads saved maps for the Red River in Manitoba (April and May 2022) and the Lower Fraser in British Columbia (November 2021). Sampling, switching elevation models, drawing profiles and exporting CSV take place entirely in your browser. Inspect the retrieval date and source IDs beside the profile.
 - The standard CoolCode aggregate counter receives the tool ID. An external link contacts its publisher.
 
@@ -21,7 +29,7 @@ Slide between April 3 and May 9 near Morris, Manitoba. Choose Find scenes to sea
 | --- | --- | --- |
 | [Open-Meteo / GeoNames](https://open-meteo.com/en/docs/geocoding-api) | Public GET https://geocoding-api.open-meteo.com/v1/search | Name, country and region to latitude and longitude |
 | [Planetary Computer Sentinel-1 RTC](https://planetarycomputer.microsoft.com/dataset/sentinel-1-rtc) | Public GET https://planetarycomputer.microsoft.com/api/stac/v1/search and https://planetarycomputer.microsoft.com/api/data/v1/item/bbox/ | UTC date, scene ID, bounding box, track, direction and VV or HH |
-| [NASA EOSDIS GIBS](https://www.earthdata.nasa.gov/data/tools/gibs) | Public WMS GetMap https://gibs.earthdata.nasa.gov/wms/epsg4326/best/wms.cgi | Terra MODIS true colour covers the same box and UTC day. Pass times and resolution differ. |
+| [NASA EOSDIS GIBS](https://www.earthdata.nasa.gov/data/tools/gibs) | Public WMS GetMap https://gibs.earthdata.nasa.gov/wms/epsg4326/best/wms.cgi | Terra MODIS true colour covers the same box and UTC day. An unavailable or black tile triggers one attempt with NOAA-20 VIIRS on the same day. Pass times and resolution differ. |
 | [Copernicus Data Space Ecosystem](https://documentation.dataspace.copernicus.eu/APIs/SentinelHub/Process.html) | OAuth client credentials via CDSE identity service, POST https://sh.dataspace.copernicus.eu/api/v1/process | VV and VH, descending Sentinel-1 GRD IW, same track and matched UTC times per river |
 | [NASA Earthdata / LP DAAC](https://doi.org/10.5067/MEASURES/NASADEM/NASADEM_HGT.001) | GET https://cmr.earthdata.nasa.gov/search/granules.json then Earthdata bearer for the LP DAAC protected NASADEM HGT v001 ZIP | One-degree granule, nearest elevation post, EGM96 metres |
 | [ESA (2024) via OpenTopography](https://doi.org/10.5069/G9028PQB) | Keyed GET https://portal.opentopography.org/API/globaldem for COP90 | GLO-90, nearest elevation cell, EGM2008 metres |
@@ -35,7 +43,7 @@ Contains modified Copernicus Sentinel data (2021, 2022 and selected search years
 ## Expand or customize
 
 1. **Original archive**. Add matching Sentinel-1 RTC item IDs in web/config.json. Use the same orbit, footprint and polarization. Update bounds, place presets and credits together. Run `python3 scripts/prepare.py` with GDAL Python bindings and NumPy to rebuild PNGs and measured shares from linked GeoTIFF crops. Commit reviewed images and index.
-2. **Live search**. Edit the limits object in web/geography.mjs and corresponding form defaults and hints in web/index.html. Date range, area and place are visitor choices. Public requests need no Worker or account.
+2. **Live search**. Edit the limits and examples in web/geography.mjs and corresponding hints in web/index.html. Add a named example with coordinates and a label. Supply a pair of YYYY-MM-DD dates for fixed historical searches or omit dates for a rolling six-week search. Keep the Morris record for the Red River shortcut. Date range, area and place are visitor choices. Public requests need no Worker or account.
 3. **Terrain**. Append a new record to scripts/terrain.json with a unique slug, bounds inside a single NASADEM tile, named locations and two descending dual-polarization IW acquisition start times on the same relative track. Keep previous study IDs and dates. Update credits when adding years. Verify the acquisition IDs with Find scenes. Keep the initial studies for browser tests.
 4. Store CDSE_CLIENT_ID, CDSE_CLIENT_SECRET, EARTHDATA_TOKEN and OPENTOPOGRAPHY_API_KEY as GitHub Actions secrets. On main, manually dispatch the Pages workflow with refresh_terrain enabled. This uses scripts/terrain-requirements.txt and scripts/terrain.py, four CDSE Process calls, two protected NASADEM granules and two OpenTopography requests for the initial edition. Signed file redirects never receive the Earthdata token. No credentials are needed during ordinary builds. [OpenTopography personal keys](https://opentopography.org/developers) are only for the maintainer's fixed analysis. Never pass visitor queries through this key.
 5. Successful collection validates all providers and writes web/data/terrain plus a manifest. The workflow commits those files with the Actions bot, tests that revision and deploys it. Incomplete collections leave the last edition in place. Check the deployed study selector, marker and CSV. There is no scheduled scraper.
