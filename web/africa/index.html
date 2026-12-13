@@ -41,7 +41,7 @@
     <noscript>Enable JavaScript to compare the records. View the saved observations for <a href="./2026-12-12/90561.csv">Theewaterskloof</a> and <a href="./2026-12-12/397543.csv">Lake Naivasha</a>.</noscript>
     <section id="search" hidden>
       <h3>Search by town or coordinates</h3>
-      <p>Open-Meteo receives town names. Digital Earth Africa receives search bounds and selected waterbody IDs for live requests. Use public places.</p>
+      <p>Town names go to Open-Meteo. CoolCode receives the coordinates and distance you submit, then asks Digital Earth Africa for waterbodies in that box. Use public places.</p>
       <form id="town-form" class="row">
         <label>Town in Africa<input id="town" type="search" required minlength="2" maxlength="90" placeholder="e.g. Naivasha" autocomplete="off" /></label>
         <button>Find a town</button>
@@ -53,7 +53,7 @@
         <label>Each way (°)<input id="reach" type="number" min="0.000001" step="any" value="0.1" required /></label>
         <button>Find waterbodies</button>
       </form>
-      <p><small>Matches intersect the search box. At the equator, 0.1° is about 11 km each way. Large lakes may have very few usable dates.</small></p>
+      <p><small>Search up to 2° each way. At the equator, 0.1° is about 11 km each way. Results intersect the box. Large lakes may have very few usable dates.</small></p>
       <div id="area-status" role="status"></div>
       <div id="found" hidden>
         <label>Mapped area, centre of bounds and ID<select id="matches"></select></label>
@@ -63,7 +63,7 @@
         </div>
       </div>
     </section>
-    <p class="quiet">Choose two saved examples or refresh either one. Refreshes and new searches send waterbody IDs and dates to Digital Earth Africa.</p>
+    <p class="quiet">Choose two saved examples or refresh either one. When you refresh or choose a search result, CoolCode requests its outline and readings from Digital Earth Africa using the site ID.</p>
     <a href="#history">Jump to the chart ↓</a>
     <div id="sites" class="grid"></div>
     <section id="history" hidden>
@@ -96,6 +96,7 @@
       <h3>What counts as water?</h3>
       <p>Each outline traces the historical extent mapped by Digital Earth Africa. If a reading shows 60%, Landsat detected surface water across 60% of that outline. You cannot infer depth, litres or how full a dam is. The outlines use separate scales and stay fixed as you change years.</p>
       <p>The chart takes the middle wet percentage of the qualifying readings in each year, averaging the middle two for an even count. We keep readings with over 85% observed and under 5% invalid. Cloud, vegetation and the timing of satellite passes can affect comparisons. A year with only one reading represents just that day.</p>
+      <p>Some browsers cannot open the provider’s data links directly. Download the CSV below each observation table for the exact source rows used here. The site ID and original request links are under Sources and site ID.</p>
       <p>These observations come from optical Landsat images. To check a shoreline with Sentinel-1 radar, use the link beside its outline and choose dates from October 2014 onward. Search only when you are ready to send the area and dates to Microsoft Planetary Computer.</p>
       <p><a href="https://registry.opendata.aws/deafrica-waterbodies/">Digital Earth Africa Waterbodies Monitoring Service</a> · <a href="https://creativecommons.org/licenses/by/4.0/">CC BY 4.0</a> · <a href="https://docs.digitalearthafrica.org/en/latest/data_specs/Waterbodies_specs.html">Methods and limitations</a>. CoolCode draws the outlines, converts areas to km² and calculates medians. Place search by <a href="https://open-meteo.com/en/docs/geocoding-api">Open-Meteo</a> using GeoNames.</p>
     </section>

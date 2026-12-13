@@ -1,5 +1,5 @@
 import {$,btn,el,cls,link,table} from '../ui.mjs';
-import {edition,examples,nearby,outlineURL,csvURL,identify,readings,annual,pageSize} from './water.mjs';
+import {edition,examples,nearby,outlineURL,csvURL,identify,readings,annual,pageSize,searchURL,siteURLs,receipt,reachLimits} from './water.mjs';
 import {colours,outline,draw} from './chart.mjs';
 
 const months=['All months','January','February','March','April','May','June','July','August','September','October','November','December'];
@@ -8,9 +8,9 @@ const pct=x=>(Math.round((x+Number.EPSILON*100)*100)/100).toFixed(2)+'%';
 const area=x=>x.toLocaleString('en-CA',{maximumFractionDigits:4})+' km²';
 const locationText=s=>s.lat.toFixed(4)+', '+s.lon.toFixed(4);
 const sites=[null,null];
-const cards=[], jobs=[];
+const cards=[], jobs=[], opening=[];
 const initial=new URLSearchParams(location.search);
-const savedYear=Number(initial.get('year'));
+let savedYear=Number(initial.get('year'));
 let first,last,year=Number.isInteger(savedYear)&&savedYear>=1984?savedYear:2018,download;
 for (const field of ['month','span']) {
   const select=$(field);
@@ -18,7 +18,8 @@ for (const field of ['month','span']) {
 }
 
 async function request(url,signal,limit=4500000) {
-  const response=await fetch(url,{signal,credentials:'omit',referrerPolicy:'no-referrer'});
+  const response=await fetch(url,{signal,credentials:'omit',referrerPolicy:'no-referrer',redirect:'error'});
+  if (response.status===429) throw Error('Busy');
   if (!response.ok) throw Error('Request failed');
   // Some entire rivers are one very large feature. Keep their time series
   // usable even when an outline is too large for a mobile browser.
@@ -50,10 +51,13 @@ function siteInfo(i,site) {
   factsRow.append(facts);
   const radar=link('Find radar scenes ↗','../?view=explore#water='+
     [site.lat.toFixed(5),site.lon.toFixed(5),site.width].join(','));
+  const old=cards[i].csv;
+  cards[i].csv=site.saved?site.base+'.csv':URL.createObjectURL(new Blob([site.csv],{type:'text/csv'}));
+  if (old?.startsWith('blob:')) URL.revokeObjectURL(old);
   const meta=el('details',el('summary','Sources and site ID'),
     el('p','Digital Earth Africa · '+site.id+' · '+site.uid+' · centre '+locationText(site)),
     cls('div','row',link('Provider CSV ↗',csvURL(site.id,site.end)),link('Outline ↗',outlineURL(site.uid))));
-  if (site.saved) meta.append(cls('div','row',link('Saved CSV',site.base+'.csv'),link('Saved outline',site.base+'.geojson')));
+  if (site.saved) meta.append(link('Saved outline',site.base+'.geojson'));
   cards[i].info.replaceChildren(factsRow,cls('div','row foot',radar,btn('Refresh from source',()=>load(i,site,false))),meta);
 }
 
@@ -62,16 +66,17 @@ async function load(i,choice,saved=false) {
   jobs[i]?.abort();
   const job=jobs[i]=new AbortController();
   const timeout=setTimeout(()=>job.abort(),35000);
-  const end=saved?edition:new Date().toISOString().slice(0,10);
-  const base='./'+end+'/'+choice.id;
+  const base='./'+edition+'/'+choice.id;
   const hint=previous?' Keeping '+previous.name+'.':'';
   card.status.textContent='Loading '+choice.name+'…'+hint;
   if (previous) card.picker.value=previous.uid;
   try {
-    const [csv,geo]=await Promise.all([
-      request(saved?base+'.csv':csvURL(choice.id,end),job.signal),
-      request(saved?base+'.geojson':outlineURL(choice.uid),job.signal)
-        .then(text=>identify(JSON.parse(text).features[0]))
+    const urls=saved?null:siteURLs(choice);
+    const [{data:csv,day:end},geo]=await Promise.all([
+      request(saved?base+'.csv':urls.csv,job.signal)
+        .then(text=>saved?{data:text,day:edition}:receipt(text)),
+      request(saved?base+'.geojson':urls.shape,job.signal,5000000)
+        .then(text=>identify((saved?JSON.parse(text):receipt(text).data).features[0]))
         .catch(error=>{if (choice.bbox) return {...choice,geometry:null}; throw error;})
     ]);
     if (jobs[i]!==job) return;
@@ -81,18 +86,19 @@ async function load(i,choice,saved=false) {
       card.status.textContent=choice.name+' has no qualifying readings. Try a smaller waterbody.'+hint;
       return;
     }
-    const site={...geo,saved,end,base,rows};
+    const site={...geo,saved,end,base,rows,csv};
     siteInfo(i,site);
     sites[i]=site;
     if (![...card.picker.options].some(o=>o.value===site.uid)) {
       card.picker.append(new Option(site.name+' · '+site.country,site.uid));
-      card.choices.set(site.uid,site);
+      card.choices.set(site.uid,choice);
     }
     card.picker.value=site.uid;
     card.status.replaceChildren();
     update();
-  } catch {
-    if (jobs[i]===job) card.status.replaceChildren('Could not load '+choice.name+'.'+hint+' ',
+  } catch (error) {
+    const message=error.message==='Busy'?'Too many requests. Try again in a minute.':'Could not load '+choice.name+'.';
+    if (jobs[i]===job) card.status.replaceChildren(message+hint+' ',
       btn('Try again',()=>load(i,choice,saved)));
   } finally {
     clearTimeout(timeout);
@@ -118,8 +124,13 @@ for (let i=0;i<2;i++) {
   const label=el('label',i?'■ Second · dashed line':'● First · solid line',picker);
   cards.push({status,picker,info,choices});
   $('sites').append(cls('article','site',label,status,info));
-  load(i,choice,true);
+  opening.push(load(i,choice,true));
 }
+Promise.allSettled(opening).then(()=>{
+  if (sites.some(Boolean) && location.hash==='#history') {
+    $('history').scrollIntoView({block:'start'});
+  }
+});
 
 function update() {
   const loaded=sites.filter(Boolean);
@@ -128,7 +139,9 @@ function update() {
   last=Math.max(...loaded.map(s=>s.rows.at(-1).year));
   const span=+$('span').value, month=+$('month').value;
   first=span?Math.max(start,last-span+1):start;
-  year=Math.max(first,Math.min(last,year));
+  const selectedYear=sites.every(Boolean) && Number.isInteger(savedYear) && savedYear>=1984 ? savedYear:year;
+  if (sites.every(Boolean)) savedYear=null;
+  year=Math.max(first,Math.min(last,selectedYear));
   for (const site of loaded) site.history=annual(site.rows,month);
   $('year').min=first;
   $('year').max=last;
@@ -178,7 +191,7 @@ function focusYear(y) {
     summary+=' The sites may have different observation dates.';
   } else summary='Two records are needed for a comparison. Try another year or switch to all months.';
   $('difference').textContent=period+' · '+summary;
-  const cards=sites.map((site,i)=>{
+  const records=sites.map((site,i)=>{
     const card=cls('article','site');
     if (!site) return card;
     const point=site.history.get(year);
@@ -190,17 +203,21 @@ function focusYear(y) {
         r.date,pct(r.wet),r.area.toFixed(4),pct(r.invalid)]));
       card.append(summary,data);
     } else card.append(el('p','No qualifying readings for this period.'));
-    card.append(el('p',link('Check the source CSV ↗',csvURL(site.id,site.end)),
+    const original=link('Download these readings (CSV)',cards[i].csv);
+    original.download='DEAfrica-Waterbodies-'+site.id+'-'+site.end+'.csv';
+    card.append(el('p',original,
       el('br'),el('small','Waterbody '+site.id+' · date and percent_wet · '+site.end)));
     return card;
   });
-  $('records').replaceChildren(...cards);
+  $('records').replaceChildren(...records);
 }
 $('year').oninput=()=>focusYear(+$('year').value);
 $('month').onchange=$('span').onchange=update;
 new ResizeObserver(plot).observe($('plot'));
 
 const search=$('search');
+$('reach').min=reachLimits.min;
+$('reach').max=reachLimits.max;
 $('open-search').onclick=()=>{
   search.hidden=!search.hidden;
   $('open-search').setAttribute('aria-expanded',String(!search.hidden));
@@ -210,6 +227,7 @@ let townJob,areaJob,found=[];
 $('town-form').onsubmit=async event=>{
   event.preventDefault();
   townJob?.abort();
+  resetArea();
   const job=townJob=new AbortController(), home=$('town-results');
   const params=new URLSearchParams({name:$('town').value.trim(),count:100,language:'en',format:'json'});
   home.textContent='Looking up places…';
@@ -245,8 +263,9 @@ async function find(start) {
   const job=areaJob=new AbortController(), status=$('area-status');
   status.textContent='Looking for mapped waterbodies…';
   try {
-    const url=nearby(...['lat','lon','reach'].map(k=>$(k).valueAsNumber),start);
-    const data=JSON.parse(await request(url,job.signal));
+    const bounds=['lat','lon','reach'].map(k=>$(k).valueAsNumber);
+    const url=nearby(...bounds,start);
+    const {data,day}=receipt(await request(searchURL(...bounds,start),job.signal));
     if (job!==areaJob) return;
     found=data.features.map(identify);
     if (!found.length) {status.textContent='No matches in this area. Try a wider box or another point in Africa.';return;}
@@ -256,10 +275,10 @@ async function find(start) {
     $('next').disabled=start+found.length>=Number(data.numberMatched) || found.length<pageSize;
     $('previous').onclick=()=>find(Math.max(0,start-pageSize));
     $('next').onclick=()=>find(start+pageSize);
-    status.replaceChildren('Showing '+(start+1)+'–'+(start+found.length)+' of '+data.numberMatched+' by area. ',
-      link('Search results ↗',url));
-  } catch {
-    if (job===areaJob) status.textContent='Could not load waterbodies. Try again or narrow the box.';
+    status.replaceChildren('Showing '+(start+1)+'–'+(start+found.length)+' of '+data.numberMatched+' by area · '+day+' · ',
+      link('Original WFS query ↗',url));
+  } catch (error) {
+    if (job===areaJob) status.textContent=error.message==='Busy'?'Too many searches. Try again in a minute.':'Could not load waterbodies. Try again or narrow the box.';
   }
 }
 for (const i of [0,1]) $('replace-'+i).onclick=()=>{

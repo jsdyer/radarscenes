@@ -48,3 +48,16 @@ test('visitor searches support further pages and waterbodies beyond all presets'
   assert.throws(()=>outlineURL('test&query=bad'));
   assert.throws(()=>csvURL('50248',edition));
 });
+
+test('visitor requests have fixed routes and validated parameters, with dated responses',async()=>{
+  const {searchURL,siteURLs,receipt}=await import('../web/africa/water.mjs');
+  const base='https://coolcode-visitor-api.jeffdyer.workers.dev/api/radarscenes/';
+  assert.equal(searchURL(-34.04,19.205,.1),base+'nearby?lat=-34.04&lon=19.205&reach=0.1&start=0');
+  assert.equal(searchURL(0,30.123456789,.000001,8),base+'nearby?lat=0&lon=30.12345679&reach=0.000001&start=8');
+  assert.throws(()=>searchURL(0,0,2.1,0));
+  assert.throws(()=>searchURL(0,0,1,3));
+  assert.throws(()=>siteURLs({uid:'bad?url',id:90561}));
+  assert.deepEqual(siteURLs(examples[0]),{csv:base+'observations?id=90561',shape:base+'outline?uid=k3vwmjdbmc'});
+  assert.deepEqual(receipt(JSON.stringify({data:'csv',fetched_at:'2026-12-12T19:10:00Z'})),{data:'csv',day:edition});
+  assert.throws(()=>receipt(JSON.stringify({error:{message:'busy'}})));
+});

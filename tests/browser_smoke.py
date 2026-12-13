@@ -1,4 +1,4 @@
-import functools, http.server, threading, shutil, os
+import functools, http.server, threading, shutil, os, json
 from pathlib import Path
 from playwright.sync_api import sync_playwright
 
@@ -185,6 +185,35 @@ def run():
             assert t.input_value('#month')=='10'
             t.click('#open-search')
             assert t.is_visible('#bounds')
+            archive = root / 'web' / 'africa' / '2026-12-12'
+            geo = json.loads((archive / '90561.geojson').read_text())
+            readings = (archive / '90561.csv').read_text()
+            calls = []
+
+            def water_lookup(route):
+                assert 'referer' not in route.request.headers
+                assert 'cookie' not in route.request.headers
+                query = route.request.url.split('/radarscenes/')[1]
+                calls.append(query)
+                payload = readings if query.startswith('observations?') else geo
+                route.fulfill(
+                    status=429 if len(calls)>3 else 200,
+                    headers={'Access-Control-Allow-Origin':'*'},
+                    json={'data':payload,'fetched_at':'2026-12-12T16:15:00Z'},
+                )
+
+            t.route('https://coolcode-visitor-api.jeffdyer.workers.dev/api/radarscenes/**', water_lookup)
+            t.click('#bounds button')
+            t.wait_for_selector('#matches')
+            t.click('#replace-0')
+            t.locator('text=Retrieved 2026-12-12').wait_for()
+            assert set(calls)=={'nearby?lat=-34.04&lon=19.205&reach=0.1&start=0',
+                                'outline?uid=k3vwmjdbmc','observations?id=90561'}
+            assert t.is_hidden('#permalink')
+            assert t.locator('#records a').first.get_attribute('href').startswith('blob:')
+            t.locator('#sites .foot button').first.click()
+            t.locator('text=Too many requests').wait_for()
+            assert '186 readings' in t.inner_text('#sites')
             assert t.evaluate("document.documentElement.scrollWidth<=innerWidth+1")
             t.locator('#sites .foot a').first.click()
             t.wait_for_selector('#lat-search')

@@ -81,3 +81,26 @@ export function annual(rows,month=0) {
   }
   return years;
 }
+
+// Only the visitor's own action triggers a server request. Never proxy a URL
+// chosen by the browser. The service knows the upstream host and dataset.
+const visitor='https://coolcode-visitor-api.jeffdyer.workers.dev/api/radarscenes/';
+export const reachLimits={min:0.000001,max:2};
+export function searchURL(lat,lon,reach,start=0) {
+  if (![lat,lon,reach].every(Number.isFinite) || Math.abs(lat)>90 || Math.abs(lon)>180 ||
+      reach<reachLimits.min || reach>reachLimits.max || !Number.isSafeInteger(start) ||
+      start<0 || start%pageSize!==0 || start>1000000) throw Error('Bad search area');
+  const decimal=n=>n.toFixed(8).replace(/\.?0+$/,'');
+  return visitor+'nearby?'+new URLSearchParams({lat:decimal(lat),lon:decimal(lon),reach:decimal(reach),start});
+}
+export function siteURLs({uid,id}) {
+  if (!/^[a-z0-9]{10}$/.test(uid||'') || !Number.isSafeInteger(id) || id<1 || id>999999999)
+    throw Error('Invalid site identifiers');
+  return {csv:visitor+'observations?id='+id,shape:visitor+'outline?uid='+uid};
+}
+export function receipt(raw) {
+  const {data,fetched_at}=JSON.parse(raw);
+  if (!data || typeof fetched_at!=='string' || !Number.isFinite(Date.parse(fetched_at)))
+    throw Error('Invalid response');
+  return {data,day:new Date(fetched_at).toISOString().slice(0,10)};
+}
