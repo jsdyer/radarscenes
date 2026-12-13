@@ -1,0 +1,105 @@
+<!doctype html>
+<html lang="en-CA" data-theme="custom">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width,initial-scale=1" />
+  <meta name="description" content="Compare African lakes and reservoirs using Landsat surface water records. Pick a year or month and check each satellite observation." />
+  <meta name="referrer" content="no-referrer" />
+  <title>Compare water in African lakes and reservoirs · Radar Scenes · CoolCode</title>
+  <link rel="canonical" href="https://coolcode.ca/radarscenes/africa/" />
+  <link rel="icon" href="../mark.svg" type="image/svg+xml" />
+  <link rel="stylesheet" href="../style.css" />
+  <link rel="stylesheet" href="./water.css" />
+  <script type="module" src="./explorer.mjs"></script>
+  <script defer src="/assets/tool-layout.js" referrerpolicy="no-referrer"></script>
+</head>
+<body data-tool-id="radarscenes">
+  <a class="skip" href="#main">Skip to content</a>
+  <header>
+    <div class="frame">
+      <nav>
+        <a href="https://coolcode.ca/">← CoolCode.ca</a>
+        <a href="https://github.com/jsdyer/radarscenes">Code and methods ↗</a>
+      </nav>
+      <div class="kicker">Satellite maps · Earth observation</div>
+      <h1><img src="../mark.svg" alt="" width="54" height="54" />Radar Scenes</h1>
+      <p class="intro">How much of a lake did satellites see covered in water? Compare African lakes and reservoirs through the Landsat record.</p>
+      <p data-coolcode-commitments><small>No CoolCode account · No ads · <a href="/about/#our-commitments">How CoolCode works</a></small></p>
+    </div>
+  </header>
+  <main id="main" class="frame">
+    <nav class="views" aria-label="Radar Scenes">
+      <a href="../?view=explore">Find scenes</a>
+      <a href="../?view=original">Flood example</a>
+      <a href="../?view=terrain">Radar &amp; elevation</a>
+      <a href="./" aria-current="page">Africa water</a>
+    </nav>
+    <div class="row spread">
+      <h2>Water cover over time</h2>
+      <button id="open-search" aria-expanded="false" aria-controls="search">Find another lake or dam</button>
+    </div>
+    <noscript>Enable JavaScript to compare the records. View the saved observations for <a href="./2026-12-12/90561.csv">Theewaterskloof</a> and <a href="./2026-12-12/397543.csv">Lake Naivasha</a>.</noscript>
+    <section id="search" hidden>
+      <h3>Search by town or coordinates</h3>
+      <p>Open-Meteo receives town names. Digital Earth Africa receives search bounds and selected waterbody IDs for live requests. Use public places.</p>
+      <form id="town-form" class="row">
+        <label>Town in Africa<input id="town" type="search" required minlength="2" maxlength="90" placeholder="e.g. Naivasha" autocomplete="off" /></label>
+        <button>Find a town</button>
+      </form>
+      <div id="town-results" role="status"></div>
+      <form id="bounds" class="row">
+        <label>Latitude<input id="lat" type="number" min="-90" max="90" step="any" value="-34.04" required /></label>
+        <label>Longitude<input id="lon" type="number" min="-180" max="180" step="any" value="19.205" required /></label>
+        <label>Each way (°)<input id="reach" type="number" min="0.000001" step="any" value="0.1" required /></label>
+        <button>Find waterbodies</button>
+      </form>
+      <p><small>Matches intersect the search box. At the equator, 0.1° is about 11 km each way. Large lakes may have very few usable dates.</small></p>
+      <div id="area-status" role="status"></div>
+      <div id="found" hidden>
+        <label>Mapped area, centre of bounds and ID<select id="matches"></select></label>
+        <div class="row">
+          <button id="previous">Previous</button><button id="next">Next</button>
+          <button id="replace-0">Use as first</button><button id="replace-1">Use as second</button>
+        </div>
+      </div>
+    </section>
+    <p class="quiet">Choose two saved examples or refresh either one. Refreshes and new searches send waterbody IDs and dates to Digital Earth Africa.</p>
+    <a href="#history">Jump to the chart ↓</a>
+    <div id="sites" class="grid"></div>
+    <section id="history" hidden>
+      <div class="row spread">
+        <div>
+          <h3>Median share covered by water</h3>
+          <div id="period"></div>
+        </div>
+        <div class="row">
+          <label>Compare by<select id="month"><option value="0">All months</option></select></label>
+          <label>History<select id="span"><option value="0">Full record</option><option value="20">Last 20 years</option><option value="10">Last 10 years</option></select></label>
+        </div>
+      </div>
+      <div class="row" id="key"></div>
+      <div id="plot" aria-hidden="true"></div>
+      <div class="year">
+        <label for="year">Year <output id="year-label"></output></label>
+        <input type="range" id="year" step="1" aria-describedby="help" />
+      </div>
+      <p id="help" class="quiet">Choose a year on the chart or drag the slider. Numbers in parentheses count observations. Gaps mean no qualifying observations. Pick one month to compare similar times of year at each site.</p>
+      <p id="difference" role="status"></p>
+      <div class="row spread">
+        <a href="#records">See individual observations ↓</a>
+        <a id="permalink" hidden>Link to these saved readings</a>
+        <a id="comparison-csv" download="water-cover.csv">Save chart data (CSV)</a>
+      </div>
+    </section>
+    <div id="records" class="grid"></div>
+    <section>
+      <h3>What counts as water?</h3>
+      <p>Each outline traces the historical extent mapped by Digital Earth Africa. If a reading shows 60%, Landsat detected surface water across 60% of that outline. You cannot infer depth, litres or how full a dam is. The outlines use separate scales and stay fixed as you change years.</p>
+      <p>The chart takes the middle wet percentage of the qualifying readings in each year, averaging the middle two for an even count. We keep readings with over 85% observed and under 5% invalid. Cloud, vegetation and the timing of satellite passes can affect comparisons. A year with only one reading represents just that day.</p>
+      <p>These observations come from optical Landsat images. To check a shoreline with Sentinel-1 radar, use the link beside its outline and choose dates from October 2014 onward. Search only when you are ready to send the area and dates to Microsoft Planetary Computer.</p>
+      <p><a href="https://registry.opendata.aws/deafrica-waterbodies/">Digital Earth Africa Waterbodies Monitoring Service</a> · <a href="https://creativecommons.org/licenses/by/4.0/">CC BY 4.0</a> · <a href="https://docs.digitalearthafrica.org/en/latest/data_specs/Waterbodies_specs.html">Methods and limitations</a>. CoolCode draws the outlines, converts areas to km² and calculates medians. Place search by <a href="https://open-meteo.com/en/docs/geocoding-api">Open-Meteo</a> using GeoNames.</p>
+    </section>
+  </main>
+  <footer class="frame">By Jeffrey Dyer · <a href="https://coolcode.ca/datadrawer/">Explore Data Drawer</a> · <a href="https://coolcode.ca/report/?tool=radarscenes">Report an issue</a></footer>
+</body>
+</html>

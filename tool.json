@@ -1,7 +1,7 @@
 {
   "id": "radarscenes",
   "title": "Radar Scenes",
-  "description": "Search Sentinel-1 satellite images by place and date. Slide between radar passes and compare them with NASA daylight images.",
+  "description": "Find Sentinel-1 radar passes, compare NASA daylight images and track how African lakes and reservoirs change over time.",
   "category": "explorers",
   "tags": [
     "Sentinel-1",
@@ -16,7 +16,14 @@
     "flood",
     "British Columbia",
     "Manitoba",
-    "Red River"
+    "Red River",
+    "Digital Earth Africa",
+    "Landsat",
+    "reservoirs",
+    "lakes",
+    "surface water",
+    "Kenya",
+    "South Africa"
   ],
   "icon": "satellite",
   "url": "/radarscenes/",
@@ -25,6 +32,6 @@
   "access": "browser",
   "data_info": {
     "mode": "mixed",
-    "detail": "Look up towns worldwide and search the available Sentinel-1 archive from October 2014 onward. Saved Canadian examples pair radar imagery with elevation."
+    "detail": "Search worldwide radar scenes, explore saved Canadian examples or compare Landsat water records from Digital Earth Africa."
   }
 }

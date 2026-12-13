@@ -2,7 +2,7 @@ import {$, btn, cls, el, link, save} from './ui.mjs';
 import {limits, area, range, catalogue, searchPasses, bestPair, sameTrack, stac, radarURL, photoURL, examples, recentWeeks, matchingDates} from './geography.mjs';
 
 let started = false, archiveStarted = false;
-const views = [...document.querySelectorAll('.views a')];
+const views = [...document.querySelectorAll('.views a[data-tab]')];
 function show() {
   const requested = new URL(location.href).searchParams.get('view');
   const hash = new URLSearchParams(location.hash.slice(1));
@@ -132,6 +132,16 @@ $('latest-morris').onclick=()=>{
   searchExample({...examples.find(e=>e.name==='Morris'),dates:null});
 };
 applyExample(examples[0]);
+// The water comparison fills the form locally. A visitor decides when to search.
+const lake = new URLSearchParams(location.hash.slice(1)).get('water');
+if (lake) {
+  const [latitude, longitude, km] = lake.split(',').map(Number);
+  if ([latitude,longitude,km].every(Number.isFinite) && area(latitude,longitude,km)) {
+    choosePlace({name:'', latitude, longitude});
+    $('km').value=km;
+    $('area-label').textContent='African waterbody · centre of mapped bounds';
+  }
+}
 async function getJSON(url,cancel) {
   const timeout=AbortSignal.timeout(30000);
   const signal=cancel && AbortSignal.any ? AbortSignal.any([cancel,timeout]) : timeout;

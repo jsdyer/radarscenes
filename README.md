@@ -2,10 +2,11 @@
 
 By Jeffrey Dyer · [Open Radar Scenes](https://coolcode.ca/radarscenes/)
 
-Search Sentinel-1 satellite images by place and date. Slide between radar passes and compare them with NASA daylight images.
+Find Sentinel-1 radar passes, compare NASA daylight images and track how African lakes and reservoirs change over time.
 
 <!-- coolcode:guide -->
 Look up your town, pick it from the results and press **Last 12 weeks**. Keep the first radar pass fixed and move through matching dates. Slide across the images to spot changes around shorelines and fields. Try **Add NASA true colour** to compare the radar with daylight images. The flood example and elevation studies are separate saved views.
+In Africa water, compare Lake Naivasha with Theewaterskloof, switch to a single calendar month and choose a year to see the individual readings. Search another area to replace either waterbody. Each percentage uses that site’s mapped footprint. Use Find radar scenes to inspect recent images there.
 <!-- /coolcode:guide -->
 
 ## Exploring dates
@@ -25,12 +26,21 @@ Long searches fetch every result page in order, with progress and a stop option.
 - **[Radar & elevation](https://coolcode.ca/radarscenes/?view=terrain)** loads saved maps for the Red River in Manitoba (April and May 2022) and the Lower Fraser in British Columbia (November 2021). Sampling, switching elevation models, drawing profiles and exporting CSV take place entirely in your browser. Inspect the retrieval date and source IDs beside the profile.
 - The standard CoolCode aggregate counter receives the tool ID. An external link contacts its publisher.
 
+## Africa water
+
+[Compare two waterbodies](https://coolcode.ca/radarscenes/africa/) using optical Landsat observations from the [Digital Earth Africa Waterbodies Monitoring Service](https://registry.opendata.aws/deafrica-waterbodies/) under [CC BY 4.0](https://creativecommons.org/licenses/by/4.0/). The December 12, 2026 edition preserves the source CSV and GeoJSON for each named example. Refresh from source requests observations through today in UTC. The on-demand data stays in this tab. A failed refresh keeps the previous series visible. Saved comparison links carry the public site IDs, filter and year. Custom searches stay out of those links.
+
+For example, [March 2018](https://coolcode.ca/radarscenes/africa/?month=3&year=2018#history) and [October 2018](https://coolcode.ca/radarscenes/africa/?month=10&year=2018#history) each have one qualifying Theewaterskloof reading. The [source CSV](https://api.digitalearth.africa/waterbodies/waterbody/90561/observations/csv?start_date=1984-01-01&end_date=2026-12-12) reports 22.33% wet on March 3 and 73.73% on October 13. The change was 51.40 percentage points within the same historical outline. This measures the visible water surface. It cannot establish water volume or usable reservoir capacity.
+
+Find another lake or dam sends town names to Open-Meteo only when you choose Find a town. Find waterbodies sends a bounding box to Digital Earth Africa. Results are sorted by historical area, eight per page. The selectable coordinates are the centre of the mapped bounds. A live selection or refresh requests an outline by UID and observations by waterbody ID and date range. Very large polygons can exceed the browser preview budget of 4.5 MB. Their CSV can still load independently. Find radar scenes transfers coordinates and width in a local URL fragment. Press Search to submit to Microsoft.
+
 ## Sources and matching rules
 
 | Source | Request and access | What matches |
 | --- | --- | --- |
 | [Open-Meteo / GeoNames](https://open-meteo.com/en/docs/geocoding-api) | Public GET https://geocoding-api.open-meteo.com/v1/search | Name, country and region to latitude and longitude |
 | [Planetary Computer Sentinel-1 RTC](https://planetarycomputer.microsoft.com/dataset/sentinel-1-rtc) | Public GET https://planetarycomputer.microsoft.com/api/stac/v1/search and https://planetarycomputer.microsoft.com/api/data/v1/item/bbox/ | UTC date, scene ID, bounding box, track, direction and VV or HH |
+| [Digital Earth Africa Waterbodies](https://docs.digitalearthafrica.org/en/latest/data_specs/Waterbodies_specs.html) | Keyless [GeoServer WFS](https://geoserver.digitalearth.africa/geoserver/wfs?service=WFS&version=2.0.0&request=GetCapabilities) waterbodies:DEAfrica_Waterbodies and [observations CSV](https://api.digitalearth.africa/waterbodies/waterbody/90561/observations/csv?start_date=1984-01-01&end_date=2026-12-12). Browser requests on demand. | Use wb_id, uid and date. Convert area_wet_m2 to km² and draw independently scaled outlines. Keep percent_observed > 85 and percent_invalid < 5. Calculate the median percent_wet per year, optionally in one calendar month. Gaps remain missing. |
 | [NASA EOSDIS GIBS](https://www.earthdata.nasa.gov/data/tools/gibs) | Public WMS GetMap https://gibs.earthdata.nasa.gov/wms/epsg4326/best/wms.cgi | Terra MODIS true colour covers the same box and UTC day. An unavailable or black tile triggers one attempt with NOAA-20 VIIRS on the same day. Pass times and resolution differ. |
 | [Copernicus Data Space Ecosystem](https://documentation.dataspace.copernicus.eu/APIs/SentinelHub/Process.html) | OAuth client credentials via CDSE identity service, POST https://sh.dataspace.copernicus.eu/api/v1/process | VV and VH, descending Sentinel-1 GRD IW, same track and matched UTC times per river |
 | [NASA Earthdata / LP DAAC](https://doi.org/10.5067/MEASURES/NASADEM/NASADEM_HGT.001) | GET https://cmr.earthdata.nasa.gov/search/granules.json then Earthdata bearer for the LP DAAC protected NASADEM HGT v001 ZIP | One-degree granule, nearest elevation post, EGM96 metres |
@@ -49,6 +59,8 @@ Contains modified Copernicus Sentinel data (2021, 2022 and selected search years
 3. **Terrain**. Append a new record to scripts/terrain.json with a unique slug, bounds inside a single NASADEM tile, named locations and two descending dual-polarization IW acquisition start times on the same relative track. Keep previous study IDs and dates. Update credits when adding years. Verify the acquisition IDs with Find scenes. Keep the initial studies for browser tests.
 4. Store CDSE_CLIENT_ID, CDSE_CLIENT_SECRET, EARTHDATA_TOKEN and OPENTOPOGRAPHY_API_KEY as GitHub Actions secrets. On main, manually dispatch the Pages workflow with refresh_terrain enabled. This uses scripts/terrain-requirements.txt and scripts/terrain.py, four CDSE Process calls, two protected NASADEM granules and two OpenTopography requests for the initial edition. Signed file redirects never receive the Earthdata token. No credentials are needed during ordinary builds. [OpenTopography personal keys](https://opentopography.org/developers) are only for the maintainer's fixed analysis. Never pass visitor queries through this key.
 5. Successful collection validates all providers and writes web/data/terrain plus a manifest. The workflow commits those files with the Actions bot, tests that revision and deploys it. Incomplete collections leave the last edition in place. Check the deployed study selector, marker and CSV. There is no scheduled scraper.
+6. **Africa water**. In web/africa/water.mjs, edit pageSize or append an example with a verified id, uid, name and country. Leave saved unset for a live selection. For another saved edition, create web/africa/YYYY-MM-DD, set edition in water.mjs and save the unmodified outputs of outlineURL(uid) and csvURL(id, edition) there as ID.geojson and ID.csv for every saved entry. Keep earlier editions, test ID matching and update the dated links and examples in the page, README and tests. The visitor refresh is independent of GitHub workflows and needs no key. Build and publish as below.
+
 ## Check and publish
 
 Use Python 3.12 and Node 24. From the repository root, run the following commands.

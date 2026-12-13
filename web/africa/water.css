@@ -1,0 +1,50 @@
+.spread {justify-content:space-between;gap:.5rem}
+.quiet, small, #period {color:#caDAe7;font-size:.91rem}
+#sites, #history, #records {margin-top:.85rem}
+#sites, #records {grid-template-columns:repeat(2,minmax(0,1fr));gap:.8rem}
+.site {--series:#7fe7d7;border-top:4px solid var(--series);padding:.85rem}
+.site:nth-child(even) {--series:#ffbd76}
+.site label, .site h3, .site strong {color:var(--series)}
+.site label, .site h3 {font-size:1rem;margin:0 0 .3rem}
+.site select {font-weight:500;color:var(--fg);margin:0}
+.site .row {gap:.75rem}
+.site canvas {width:27%;max-width:124px;aspect-ratio:1.18;color:inherit;background:#132533;border-radius:.3rem}
+.site .facts {min-width:0;flex:1;font-size:.91rem}
+.site button {padding:.28rem .52rem;font-size:.92rem}
+.site .foot {font-size:.88rem;gap:.6rem;margin-top:.5rem}
+.site [role=status]:empty {display:none}
+.site [role=status] {margin:.5rem 0 0}
+#plot {height:clamp(180px,22vw,240px);cursor:crosshair;margin:.7rem 0 0}
+#plot svg {display:block;width:100%;height:100%;font:12px system-ui;overflow:visible}
+.year {display:grid;align-items:center;grid-template-columns:auto 1fr;gap:1rem}
+.year label {color:var(--accent);font-size:1.16rem;font-variant-numeric:tabular-nums}
+.year input {accent-color:var(--accent)}
+#difference {padding:.7rem .9rem;background:var(--ink);border-left:3px solid var(--accent);max-width:none}
+#history label {font-size:.91rem}
+#history .row {align-items:center}
+#history select {font-weight:500}
+#search form {align-items:end;gap:.6rem}
+#search label {flex:1;min-width:7.7rem}
+#search input {margin-bottom:0}
+#town-results, #area-status {margin:.6rem 0}
+#results .row, #found .row {margin-top:.6rem}
+#records th, #records td {font-size:.9rem;font-variant-numeric:tabular-nums}
+#records details {margin-top:.6rem}
+#records summary {cursor:pointer;color:var(--series)}
+@media (max-width:690px) {
+  #sites, #records {grid-template-columns:1fr;gap:.6rem}
+  .site {padding:.65rem}
+  .site canvas {max-width:88px}
+  #history .row {gap:.4rem}
+  #history .row label {flex:1}
+  #history select {padding:.4rem}
+  .views a {padding:.55rem .65rem}
+  #history {padding:.7rem}
+}
+@media print {
+  #search, button, #open-search, .year input {display:none}
+  .site {--series:#07524d!important}
+  #plot, .site canvas {print-color-adjust:exact;background:#142635}
+}
+#key {margin:.5rem 0;font-size:.92rem}
+#history, #records {scroll-margin-top:4rem}

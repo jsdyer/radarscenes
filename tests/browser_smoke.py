@@ -162,6 +162,35 @@ def run():
             t.wait_for_selector('#reading p')
             assert t.input_value('#a')=='2022-04-15'
             assert not errors, errors
+            t.locator('a[href="./africa/"]').click()
+            t.locator('#records table').nth(1).wait_for()
+            assert '67.49%' in t.inner_text('#records')
+            assert '86.63%' in t.inner_text('#records')
+            assert '2026-12-12' in t.inner_text('#sites')
+            assert t.locator('#sites canvas').count()==2
+            assert t.evaluate("document.documentElement.scrollWidth<=innerWidth+1")
+            t.select_option('#month','3')
+            assert '22.33%' in t.inner_text('#records')
+            t.select_option('#month','10')
+            assert '73.73%' in t.inner_text('#records')
+            t.locator('#year').fill('2022')
+            assert '2022' in t.inner_text('#difference')
+            t.locator('#history').scroll_into_view_if_needed()
+            t.screenshot(path=str(out / f"{width}-water.png"))
+            t.select_option('#site-1','eveqw7cspc')
+            t.locator('text=351 readings').wait_for()
+            t.click('#permalink')
+            t.locator('text=351 readings').wait_for()
+            assert t.input_value('#year')=='2022'
+            assert t.input_value('#month')=='10'
+            t.click('#open-search')
+            assert t.is_visible('#bounds')
+            assert t.evaluate("document.documentElement.scrollWidth<=innerWidth+1")
+            t.locator('#sites .foot a').first.click()
+            t.wait_for_selector('#lat-search')
+            assert abs(float(t.input_value('#lat-search'))+34.0316)<.001
+            assert abs(float(t.input_value('#lon-search'))-19.20615)<.001
+            assert not errors, errors
             t.close()
         b.close()
     server.shutdown()
