@@ -1,0 +1,74 @@
+name: Earthdata expiry advisory
+on:
+  schedule:
+    - cron: '41 7 * * *'
+  workflow_dispatch:
+permissions: {}
+jobs:
+  expiry:
+    if: github.ref == 'refs/heads/main' && github.repository == 'jsdyer/radarscenes'
+    runs-on: ubuntu-latest
+    timeout-minutes: 2
+    steps:
+      # No checkout, actions, dependencies or requests while the secret is in scope.
+      - name: Read the local expiry hint
+        id: advisory
+        shell: python3 -I -S {0}
+        env:
+          EARTHDATA_TOKEN: ${{ secrets.EARTHDATA_TOKEN }}
+        run: |
+          import base64
+          import json
+          import os
+          import re
+          import time
+
+          def window(token):
+              # Decode only the payload. This is not signature or account validation.
+              if not re.fullmatch(r'[A-Za-z0-9_-]+\.[A-Za-z0-9_-]+\.[A-Za-z0-9_-]+', token):
+                  return 'unknown'
+              try:
+                  encoded = token.split('.')[1]
+                  payload = base64.urlsafe_b64decode(encoded + '=' * (-len(encoded) % 4))
+                  claims = json.loads(payload.decode('utf-8'))
+                  exp = claims.get('exp') if isinstance(claims, dict) else None
+                  # UTC seconds only. Reject booleans, non-finite values and millisecond epochs.
+                  if type(exp) not in (int, float) or not -62135596800 <= exp < 253402300800:
+                      return 'unknown'
+                  remaining = exp - time.time()
+                  if remaining <= 0:
+                      return 'expired'
+                  for days in (7, 14, 30, 60):
+                      if remaining <= days * 86400:
+                          return 'within' + str(days)
+                  return 'over60'
+              except (ValueError, RecursionError):
+                  return 'unknown'
+
+          token = os.environ.pop('EARTHDATA_TOKEN', '').strip()
+          category = window(token)
+          missing = not token
+          del token
+          failure = missing or category in ('expired', 'within7')
+          if missing:
+              message = 'EARTHDATA_TOKEN is missing. Configure it in Actions secrets.'
+          elif category == 'unknown':
+              message = 'Expiry unavailable. Confirm manually in Earthdata Login.'
+          elif failure or category in ('within14', 'within30'):
+              message = 'Renew the Earthdata token and rerun this advisory.'
+          else:
+              message = 'Check the expiry window again after rotation.'
+          with open(os.environ['GITHUB_OUTPUT'], 'a') as output:
+              print('window=' + category, file=output)
+          with open(os.environ['GITHUB_STEP_SUMMARY'], 'a') as summary:
+              print('### Earthdata expiry advisory · ' + category, file=summary)
+              print(message, file=summary)
+              print('Local expiry hint only. Authentication was not tested.', file=summary)
+          if failure:
+              print('::error::' + message)
+              raise SystemExit(1)
+          if category in ('unknown', 'within14', 'within30'):
+              print('::warning::' + message)
+      - name: Expiry advisory · ${{ steps.advisory.outputs.window }}
+        if: always() && steps.advisory.outputs.window != ''
+        run: 'true'

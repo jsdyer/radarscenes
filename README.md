@@ -67,6 +67,12 @@ Contains modified Copernicus Sentinel data (2021, 2022 and selected search years
 5. Successful collection validates all providers and writes web/data/terrain plus a manifest. The workflow commits those files with the Actions bot, tests that revision and deploys it. Incomplete collections leave the last edition in place. Check the deployed study selector, marker and CSV. There is no scheduled scraper.
 6. **Africa water**. In web/africa/water.mjs, keep pageSize aligned with the visitor API. To add a preset, append an example with a verified id, uid, name and country. Leave saved unset for a live selection. For another saved edition, create web/africa/YYYY-MM-DD, set edition in water.mjs and save the unmodified outputs of outlineURL(uid) and csvURL(id, edition) there as ID.geojson and ID.csv for every saved entry. Keep earlier editions, test ID matching and update the dated links and examples in the page, README and tests. The visitor refresh is independent of GitHub workflows and needs no key. Build and publish as below.
 
+## Earthdata expiry advisory
+
+The separate **Earthdata expiry advisory** workflow checks EARTHDATA_TOKEN daily at 07:41 UTC. Run it manually on main after rotating the token. It reads only a local expiry hint, without checking out the repository or contacting Earthdata. Its coarse window cannot confirm whether a credential works. Use the Earthdata Login account page to confirm any unknown expiry.
+
+The check warns at 30 days, fails at seven days or less and fails if the secret is missing. The report distinguishes the 60, 30, 14 and seven day windows. This workflow never runs the terrain refresh or publishes the site.
+
 ## Check and publish
 
 Use Python 3.12 and Node 24. From the repository root, run the following commands.
