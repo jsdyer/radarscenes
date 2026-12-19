@@ -216,6 +216,8 @@ def run():
             assert '186 readings' in t.inner_text('#sites')
             assert t.evaluate("document.documentElement.scrollWidth<=innerWidth+1")
             t.locator('#sites .foot a').first.click()
+            # The empty inputs are visible before views.mjs applies the water link.
+            t.wait_for_selector('#area-label:has-text("African waterbody")')
             t.wait_for_selector('#lat-search')
             assert abs(float(t.input_value('#lat-search'))+34.0316)<.001
             assert abs(float(t.input_value('#lon-search'))-19.20615)<.001
